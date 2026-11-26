@@ -33,6 +33,76 @@ AFRAME.registerComponent('rotation-controller', {
   }
 });
 
+AFRAME.registerComponent('walk-to-target', {
+  schema: {
+    speed: { default: 0.65 },
+    turnSpeed: { default: 7 },
+    stopDistance: { default: 0.05 }
+  },
+
+  init: function () {
+    this.target = null;
+    this.direction = new AFRAME.THREE.Vector3();
+    this.targetQuaternion = new AFRAME.THREE.Quaternion();
+    this.upAxis = new AFRAME.THREE.Vector3(0, 1, 0);
+  },
+
+  walkTo: function (position) {
+    if (!position) return;
+
+    const currentPos = this.el.object3D.position;
+    const dx = position.x - currentPos.x;
+    const dz = position.z - currentPos.z;
+    if (Math.hypot(dx, dz) <= this.data.stopDistance) {
+      this.stop(true);
+      return;
+    }
+
+    this.target = new AFRAME.THREE.Vector3(position.x, position.y, position.z);
+    this.el.emit('walk-start', { target: this.target.clone() });
+  },
+
+  stop: function (arrived = false) {
+    if (!this.target) return;
+
+    this.target = null;
+    this.el.emit(arrived ? 'walk-arrived' : 'walk-cancelled');
+  },
+
+  isWalking: function () {
+    return this.target !== null;
+  },
+
+  tick: function (_time, delta) {
+    if (!this.target || !delta) return;
+
+    const dt = Math.min(delta, 100) / 1000;
+    const pos = this.el.object3D.position;
+
+    this.direction.set(this.target.x - pos.x, 0, this.target.z - pos.z);
+    const horizontalDistance = this.direction.length();
+
+    if (horizontalDistance <= this.data.stopDistance) {
+      pos.set(this.target.x, this.target.y, this.target.z);
+      this.el.emit('walk-step', { position: pos });
+      this.stop(true);
+      return;
+    }
+
+    const angle = Math.atan2(this.direction.x, this.direction.z);
+    this.targetQuaternion.setFromAxisAngle(this.upAxis, angle);
+    this.el.object3D.quaternion.rotateTowards(this.targetQuaternion, this.data.turnSpeed * dt);
+
+    const step = Math.min(this.data.speed * dt, horizontalDistance);
+    const ratio = step / horizontalDistance;
+    pos.x += this.direction.x * ratio;
+    pos.z += this.direction.z * ratio;
+    pos.y += (this.target.y - pos.y) * ratio;
+
+    this.el.emit('walk-step', { position: pos });
+  }
+});
+
 AFRAME.registerComponent('ar-pulse-marker', {
   init: function () {
     this.surfaceNormal = new AFRAME.THREE.Vector3();
@@ -87,12 +157,44 @@ const arStatus = document.querySelector('#ar-status');
 const arButton = document.querySelector('#ar-button');
 const rotationButton = document.querySelector('#rotation-button');
 const marcador = document.querySelector('#marcador');
+const destinoMarcador = document.querySelector('#destino-marcador');
 const modelo = document.querySelector('#modelo');
 const animationButton = document.querySelector('#anima');
 const plataforma = document.querySelector('#plataforma');
 const shadowCatcher = document.querySelector('#ar-shadow-catcher');
-const surfaceNormal = new AFRAME.THREE.Vector3();
+const cameraWorldPos = new AFRAME.THREE.Vector3();
 let arSupported = false;
+let modeloColocado = false;
+let rotationStarted = false;
+let rotationRunning = false;
+let currentAnimation = 'look_around';
+let secondaryAction;
+
+function setModelAnimation(clip, { loop = 'repeat', clampWhenFinished = false } = {}) {
+  secondaryAction?.stop();
+  secondaryAction = null;
+  currentAnimation = clip;
+  modelo.setAttribute('animation-mixer', {
+    clip,
+    loop,
+    clampWhenFinished,
+    timeScale: 1,
+    crossFadeDuration: 0.25
+  });
+}
+
+function stopRotation() {
+  if (!rotationRunning) return;
+
+  modelo.setAttribute('rotation-controller', 'active', false);
+  rotationRunning = false;
+  rotationButton.textContent = rotationStarted ? 'Reanudar rotación' : 'Iniciar rotación';
+}
+
+function updateShadowCatcherPosition(position) {
+  shadowCatcher.object3D.position.set(position.x, position.y + 0.005, position.z);
+  shadowCatcher.object3D.rotation.set(0, 0, 0);
+}
 
 ui.addEventListener('beforexrselect', (event) => {
   event.preventDefault();
@@ -178,11 +280,18 @@ scene.addEventListener('enter-vr', () => {
     return;
   }
 
+  modeloColocado = false;
+  stopRotation();
+  modelo.components['walk-to-target']?.stop(false);
+  setModelAnimation('look_around');
+  animationButton.disabled = false;
+
   arButton.textContent = 'Salir de AR';
   arButton.disabled = false;
   plataforma.setAttribute('visible', false);
   shadowCatcher.setAttribute('visible', false);
   marcador.setAttribute('visible', false);
+  destinoMarcador.setAttribute('visible', false);
   showARStatus('Buscando superficies… mueve el teléfono lentamente.', true);
 });
 
@@ -191,56 +300,83 @@ scene.addEventListener('ar-hit-test-start', () => {
 });
 
 scene.addEventListener('ar-hit-test-achieved', () => {
-  showARStatus('Superficie detectada. Toca para colocar el personaje.');
+  if (!modeloColocado) {
+    showARStatus('Superficie detectada. Toca para colocar el personaje.');
+  }
 });
 
 scene.addEventListener('ar-hit-test-select', (event) => {
   const position = event.detail?.position;
+  if (!position) return;
 
-  if (position) {
-    modelo.setAttribute('position', `${position.x} ${position.y} ${position.z}`);
-    marcador.setAttribute('position', `${position.x} ${position.y} ${position.z}`);
+  const targetPos = position.clone();
+
+  if (!modeloColocado) {
+    modelo.object3D.position.copy(targetPos);
+
+    if (scene.camera) {
+      scene.camera.getWorldPosition(cameraWorldPos);
+      const angleToCamera = Math.atan2(
+        cameraWorldPos.x - targetPos.x,
+        cameraWorldPos.z - targetPos.z
+      );
+      modelo.object3D.rotation.set(0, angleToCamera, 0);
+    }
+
+    modelo.setAttribute('visible', true);
+    modelo.object3D.visible = true;
+    updateShadowCatcherPosition(targetPos);
+    shadowCatcher.setAttribute('visible', true);
+    marcador.setAttribute('visible', false);
+    destinoMarcador.setAttribute('visible', false);
+    modeloColocado = true;
+
+    showARStatus('Personaje colocado. Toca otro punto de la superficie para que camine hasta ahí.');
+    rotationButton.hidden = false;
+    animationButton.hidden = false;
+    uiPanel.classList.remove('is-start-screen');
+    return;
   }
 
-  surfaceNormal.set(0, 1, 0).applyQuaternion(marcador.object3D.quaternion);
-  shadowCatcher.object3D.position
-    .copy(marcador.object3D.position)
-    .addScaledVector(surfaceNormal, 0.005);
-  shadowCatcher.object3D.quaternion.copy(marcador.object3D.quaternion);
-  shadowCatcher.setAttribute('visible', true);
-  marcador.setAttribute('visible', false);
-  showARStatus('Personaje colocado. Puedes iniciar la rotación cuando quieras.');
-  rotationButton.hidden = false;
-  animationButton.hidden = false;
-  uiPanel.classList.remove('is-start-screen');
+  stopRotation();
+  animationButton.disabled = false;
+  modelo.components['walk-to-target']?.walkTo(targetPos);
 });
 
 scene.addEventListener('exit-vr', () => {
+  modeloColocado = false;
+  stopRotation();
+  modelo.components['walk-to-target']?.stop(false);
+  setModelAnimation('look_around');
+  animationButton.disabled = false;
+
   arButton.textContent = 'Iniciar AR';
   arButton.disabled = false;
+  modelo.object3D.position.set(0, 0, -2);
+  modelo.object3D.rotation.set(0, 0, 0);
+  modelo.setAttribute('visible', true);
+  modelo.object3D.visible = true;
   plataforma.setAttribute('position', '0 -0.06 -2');
   plataforma.setAttribute('visible', true);
   shadowCatcher.setAttribute('visible', false);
   marcador.setAttribute('visible', false);
+  destinoMarcador.setAttribute('visible', false);
   showFallbackControls();
   uiPanel.classList.add('is-start-screen');
   arStatus.hidden = arSupported;
 });
 
-let rotationStarted = false;
-let rotationRunning = false;
-
 function toggleRotation() {
   if (!rotationStarted) {
+    modelo.components['walk-to-target']?.stop(false);
     modelo.setAttribute('rotation-controller', 'active', true);
     rotationStarted = true;
     rotationRunning = true;
     rotationButton.textContent = 'Detener rotación';
   } else if (rotationRunning) {
-    modelo.setAttribute('rotation-controller', 'active', false);
-    rotationRunning = false;
-    rotationButton.textContent = 'Reanudar rotación';
+    stopRotation();
   } else {
+    modelo.components['walk-to-target']?.stop(false);
     modelo.setAttribute('rotation-controller', 'active', true);
     rotationRunning = true;
     rotationButton.textContent = 'Detener rotación';
@@ -250,28 +386,50 @@ function toggleRotation() {
 rotationButton.addEventListener('click', toggleRotation);
 window.toggleRotation = toggleRotation;
 
-let currentAnimation = 'look_around';
-let secondaryAction;
+modelo.addEventListener('walk-start', (event) => {
+  const target = event.detail?.target;
+  if (target) {
+    destinoMarcador.object3D.position.set(target.x, target.y + 0.01, target.z);
+    destinoMarcador.setAttribute('visible', true);
+  }
+  setModelAnimation('walk', { loop: 'repeat', clampWhenFinished: false });
+  showARStatus('Caminando hacia el punto seleccionado…');
+});
+
+modelo.addEventListener('walk-step', (event) => {
+  if (event.detail?.position) {
+    updateShadowCatcherPosition(event.detail.position);
+  }
+});
+
+modelo.addEventListener('walk-arrived', () => {
+  destinoMarcador.setAttribute('visible', false);
+  setModelAnimation('look_around', { loop: 'repeat', clampWhenFinished: false });
+  if (scene.is('ar-mode')) {
+    showARStatus('Personaje en posición. Toca otro lugar de la superficie para moverlo.');
+  }
+});
+
+modelo.addEventListener('walk-cancelled', () => {
+  destinoMarcador.setAttribute('visible', false);
+  if (currentAnimation === 'walk') {
+    setModelAnimation('look_around', { loop: 'repeat', clampWhenFinished: false });
+  }
+});
 
 animationButton.addEventListener('click', () => {
   if (currentAnimation === 'box_02') return;
 
-  secondaryAction?.stop();
-  currentAnimation = 'box_02';
+  modelo.components['walk-to-target']?.stop(false);
   animationButton.disabled = true;
-  modelo.setAttribute('animation-mixer', 'loop', 'once');
-  modelo.setAttribute('animation-mixer', 'clampWhenFinished', true);
-  modelo.setAttribute('animation-mixer', 'clip', currentAnimation);
+  setModelAnimation('box_02', { loop: 'once', clampWhenFinished: true });
 });
 
 modelo.addEventListener('animation-finished', (event) => {
   if (currentAnimation !== 'box_02') return;
 
   secondaryAction = event.detail.action;
-  currentAnimation = 'look_around';
-  modelo.setAttribute('animation-mixer', 'loop', 'repeat');
-  modelo.setAttribute('animation-mixer', 'clampWhenFinished', false);
-  modelo.setAttribute('animation-mixer', 'clip', currentAnimation);
+  setModelAnimation('look_around', { loop: 'repeat', clampWhenFinished: false });
   animationButton.disabled = false;
   animationButton.textContent = 'Cambiar animación';
 });

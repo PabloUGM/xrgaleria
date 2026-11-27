@@ -108,6 +108,7 @@
   backdrop-filter: blur(18px);
   text-align: center;
   pointer-events: auto;
+  transition: bottom 450ms ease;
 }
 
 .ui-panel.is-start-screen {
@@ -122,7 +123,7 @@
   pointer-events: none;
 }
 
-#ui.a-dom-overlay .ui-panel {
+#ui.a-dom-overlay .ui-panel.is-ar-toast-offset {
   bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
 }
 
@@ -224,7 +225,7 @@
     border-radius: 18px;
   }
 
-  #ui.a-dom-overlay .ui-panel {
+  #ui.a-dom-overlay .ui-panel.is-ar-toast-offset {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
   }
 
@@ -245,6 +246,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ui-panel,
   .ui-panel button,
   .photo-exit-button {
     transition: none;

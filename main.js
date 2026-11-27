@@ -172,16 +172,33 @@ let arCheckDone = false;
 let modelLoaded = Boolean(modelo.getObject3D('mesh'));
 let modelError = false;
 let photoModeActive = false;
+let arToastTimer = null;
 let modeloColocado = false;
 let rotationStarted = false;
 let rotationRunning = false;
 let currentAnimation = 'look_around';
-let secondaryAction;
 
 function setPhotoMode(active) {
   photoModeActive = active;
   uiPanel.hidden = active;
   exitPhotoModeButton.hidden = !active;
+}
+
+function clearARToastOffset() {
+  if (arToastTimer !== null) {
+    clearTimeout(arToastTimer);
+    arToastTimer = null;
+  }
+  uiPanel.classList.remove('is-ar-toast-offset');
+}
+
+function scheduleARToastOffsetReset() {
+  clearARToastOffset();
+  uiPanel.classList.add('is-ar-toast-offset');
+  arToastTimer = window.setTimeout(() => {
+    uiPanel.classList.remove('is-ar-toast-offset');
+    arToastTimer = null;
+  }, 5000);
 }
 
 function updateControlsVisibility() {
@@ -275,9 +292,7 @@ exitPhotoModeButton.addEventListener('click', () => {
 
 updateLoadingAndARButton();
 
-function setModelAnimation(clip, { loop = 'repeat', clampWhenFinished = false } = {}) {
-  secondaryAction?.stop();
-  secondaryAction = null;
+function setModelAnimation(clip, { loop = 'repeat', clampWhenFinished = true } = {}) {
   currentAnimation = clip;
   modelo.setAttribute('animation-mixer', {
     clip,
@@ -396,6 +411,7 @@ scene.addEventListener('enter-vr', () => {
   arButton.textContent = 'Salir de AR';
   arButton.disabled = false;
   updateControlsVisibility();
+  scheduleARToastOffsetReset();
   plataforma.setAttribute('visible', false);
   shadowCatcher.setAttribute('visible', false);
   marcador.setAttribute('visible', false);
@@ -452,6 +468,7 @@ scene.addEventListener('ar-hit-test-select', (event) => {
 
 scene.addEventListener('exit-vr', () => {
   modeloColocado = false;
+  clearARToastOffset();
   setPhotoMode(false);
   stopRotation();
   modelo.components['walk-to-target']?.stop(false);
@@ -499,7 +516,7 @@ modelo.addEventListener('walk-start', (event) => {
     destinoMarcador.object3D.position.set(target.x, target.y + 0.01, target.z);
     destinoMarcador.setAttribute('visible', true);
   }
-  setModelAnimation('walk', { loop: 'repeat', clampWhenFinished: false });
+  setModelAnimation('walk', { loop: 'repeat' });
   showARStatus('Caminando hacia el punto seleccionado…');
 });
 
@@ -511,7 +528,7 @@ modelo.addEventListener('walk-step', (event) => {
 
 modelo.addEventListener('walk-arrived', () => {
   destinoMarcador.setAttribute('visible', false);
-  setModelAnimation('look_around', { loop: 'repeat', clampWhenFinished: false });
+  setModelAnimation('look_around', { loop: 'repeat' });
   if (scene.is('ar-mode')) {
     showARStatus('Personaje en posición. Toca otro lugar de la superficie para moverlo.');
   }
@@ -520,7 +537,7 @@ modelo.addEventListener('walk-arrived', () => {
 modelo.addEventListener('walk-cancelled', () => {
   destinoMarcador.setAttribute('visible', false);
   if (currentAnimation === 'walk') {
-    setModelAnimation('look_around', { loop: 'repeat', clampWhenFinished: false });
+    setModelAnimation('look_around', { loop: 'repeat' });
   }
 });
 
@@ -532,11 +549,10 @@ animationButton.addEventListener('click', () => {
   setModelAnimation('box_02', { loop: 'once', clampWhenFinished: true });
 });
 
-modelo.addEventListener('animation-finished', (event) => {
+modelo.addEventListener('animation-finished', () => {
   if (currentAnimation !== 'box_02') return;
 
-  secondaryAction = event.detail.action;
-  setModelAnimation('look_around', { loop: 'repeat', clampWhenFinished: false });
+  setModelAnimation('look_around', { loop: 'repeat', clampWhenFinished: true });
   animationButton.disabled = false;
   animationButton.textContent = 'Cambiar animación';
 });

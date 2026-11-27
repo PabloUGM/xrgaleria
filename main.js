@@ -153,9 +153,13 @@ AFRAME.registerComponent('ar-shadow-catcher', {
 const scene = document.querySelector('a-scene');
 const ui = document.querySelector('#ui');
 const uiPanel = document.querySelector('.ui-panel');
+const loadingIndicator = document.querySelector('#loading-indicator');
+const loadingText = document.querySelector('#loading-text');
 const arStatus = document.querySelector('#ar-status');
 const arButton = document.querySelector('#ar-button');
 const rotationButton = document.querySelector('#rotation-button');
+const photoModeButton = document.querySelector('#photo-mode-button');
+const exitPhotoModeButton = document.querySelector('#exit-photo-mode');
 const marcador = document.querySelector('#marcador');
 const destinoMarcador = document.querySelector('#destino-marcador');
 const modelo = document.querySelector('#modelo');
@@ -164,11 +168,87 @@ const plataforma = document.querySelector('#plataforma');
 const shadowCatcher = document.querySelector('#ar-shadow-catcher');
 const cameraWorldPos = new AFRAME.THREE.Vector3();
 let arSupported = false;
+let arCheckDone = false;
+let modelLoaded = Boolean(modelo.getObject3D('mesh'));
+let modelError = false;
+let photoModeActive = false;
 let modeloColocado = false;
 let rotationStarted = false;
 let rotationRunning = false;
 let currentAnimation = 'look_around';
 let secondaryAction;
+
+function setPhotoMode(active) {
+  photoModeActive = active;
+  uiPanel.hidden = active;
+  exitPhotoModeButton.hidden = !active;
+}
+
+function updateLoadingAndARButton() {
+  if (modelLoaded) {
+    loadingIndicator.hidden = true;
+    loadingIndicator.classList.remove('is-error');
+  } else if (modelError) {
+    loadingText.textContent = 'No se pudo cargar el personaje 3D. Recarga la página.';
+    loadingIndicator.classList.add('is-error');
+    loadingIndicator.hidden = false;
+  } else {
+    loadingText.textContent = 'Cargando personaje 3D…';
+    loadingIndicator.classList.remove('is-error');
+    loadingIndicator.hidden = false;
+  }
+
+  if (scene.is('ar-mode')) return;
+
+  if (!arCheckDone) {
+    arButton.disabled = true;
+    arButton.textContent = 'Comprobando AR…';
+    return;
+  }
+
+  if (!arSupported) {
+    arButton.disabled = true;
+    arButton.textContent = 'AR no disponible';
+    return;
+  }
+
+  if (modelError) {
+    arButton.disabled = true;
+    arButton.textContent = 'Error al cargar modelo';
+    return;
+  }
+
+  if (!modelLoaded) {
+    arButton.disabled = true;
+    arButton.textContent = 'Cargando modelo…';
+    return;
+  }
+
+  arButton.disabled = false;
+  arButton.textContent = 'Iniciar AR';
+}
+
+modelo.addEventListener('model-loaded', () => {
+  modelLoaded = true;
+  modelError = false;
+  updateLoadingAndARButton();
+});
+
+modelo.addEventListener('model-error', (event) => {
+  console.error('Error al cargar el modelo 3D:', event);
+  modelError = true;
+  updateLoadingAndARButton();
+});
+
+photoModeButton.addEventListener('click', () => {
+  setPhotoMode(true);
+});
+
+exitPhotoModeButton.addEventListener('click', () => {
+  setPhotoMode(false);
+});
+
+updateLoadingAndARButton();
 
 function setModelAnimation(clip, { loop = 'repeat', clampWhenFinished = false } = {}) {
   secondaryAction?.stop();
@@ -214,7 +294,9 @@ function showFallbackControls() {
 
 async function checkARSupport() {
   if (!navigator.xr) {
-    arButton.textContent = 'AR no disponible';
+    arSupported = false;
+    arCheckDone = true;
+    updateLoadingAndARButton();
     showARStatus('AR no está disponible. Abre esta experiencia en un navegador compatible y mediante HTTPS.');
     showFallbackControls();
     return;
@@ -224,21 +306,24 @@ async function checkARSupport() {
     arSupported = await navigator.xr.isSessionSupported('immersive-ar');
   } catch (error) {
     console.error('No se pudo comprobar la compatibilidad con AR:', error);
-    arButton.textContent = 'AR no disponible';
+    arSupported = false;
+    arCheckDone = true;
+    updateLoadingAndARButton();
     showARStatus('No se pudo comprobar si este dispositivo admite AR. Recarga la página e inténtalo nuevamente.');
     showFallbackControls();
     return;
   }
 
+  arCheckDone = true;
+
   if (!arSupported) {
-    arButton.textContent = 'AR no disponible';
+    updateLoadingAndARButton();
     showARStatus('Este dispositivo o navegador no admite experiencias AR.');
     showFallbackControls();
     return;
   }
 
-  arButton.disabled = false;
-  arButton.textContent = 'Iniciar AR';
+  updateLoadingAndARButton();
   rotationButton.hidden = false;
   animationButton.hidden = false;
 }
@@ -345,13 +430,13 @@ scene.addEventListener('ar-hit-test-select', (event) => {
 
 scene.addEventListener('exit-vr', () => {
   modeloColocado = false;
+  setPhotoMode(false);
   stopRotation();
   modelo.components['walk-to-target']?.stop(false);
   setModelAnimation('look_around');
   animationButton.disabled = false;
 
-  arButton.textContent = 'Iniciar AR';
-  arButton.disabled = false;
+  updateLoadingAndARButton();
   modelo.object3D.position.set(0, 0, -2);
   modelo.object3D.rotation.set(0, 0, 0);
   modelo.setAttribute('visible', true);

@@ -18,11 +18,19 @@
   </head>
   <body>
     <div id="ui">
+      <div id="loading-indicator" class="loading-pill" role="status" aria-live="polite">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span id="loading-text">Cargando personaje 3D…</span>
+      </div>
+      <button id="exit-photo-mode" class="photo-exit-button" type="button" hidden>
+        Mostrar controles
+      </button>
       <div class="ui-panel is-start-screen">
         <div id="ar-status" class="info" aria-live="polite" hidden></div>
         <button id="ar-button" type="button" disabled>Comprobando AR…</button>
         <button id="rotation-button" type="button">Iniciar rotación</button>
         <button id="anima" type="button">Cambiar animación</button>
+        <button id="photo-mode-button" type="button">Modo foto</button>
       </div>
     </div>
     <a-scene

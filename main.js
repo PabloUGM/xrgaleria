@@ -184,6 +184,29 @@ function setPhotoMode(active) {
   exitPhotoModeButton.hidden = !active;
 }
 
+function updateControlsVisibility() {
+  if (scene.is('ar-mode')) {
+    rotationButton.hidden = true;
+    photoModeButton.hidden = false;
+    animationButton.hidden = false;
+    uiPanel.classList.remove('is-ar-ready');
+    return;
+  }
+
+  if (arCheckDone && !arSupported) {
+    rotationButton.hidden = false;
+    photoModeButton.hidden = true;
+    animationButton.hidden = false;
+    uiPanel.classList.remove('is-ar-ready');
+    return;
+  }
+
+  rotationButton.hidden = true;
+  photoModeButton.hidden = true;
+  animationButton.hidden = false;
+  uiPanel.classList.add('is-ar-ready');
+}
+
 function updateLoadingAndARButton() {
   if (modelLoaded) {
     loadingIndicator.hidden = true;
@@ -197,6 +220,8 @@ function updateLoadingAndARButton() {
     loadingIndicator.classList.remove('is-error');
     loadingIndicator.hidden = false;
   }
+
+  updateControlsVisibility();
 
   if (scene.is('ar-mode')) return;
 
@@ -287,8 +312,7 @@ function showARStatus(message, isLoading = false) {
 }
 
 function showFallbackControls() {
-  rotationButton.hidden = false;
-  animationButton.hidden = false;
+  updateControlsVisibility();
   uiPanel.classList.remove('is-start-screen');
 }
 
@@ -324,8 +348,6 @@ async function checkARSupport() {
   }
 
   updateLoadingAndARButton();
-  rotationButton.hidden = false;
-  animationButton.hidden = false;
 }
 
 checkARSupport();
@@ -373,6 +395,7 @@ scene.addEventListener('enter-vr', () => {
 
   arButton.textContent = 'Salir de AR';
   arButton.disabled = false;
+  updateControlsVisibility();
   plataforma.setAttribute('visible', false);
   shadowCatcher.setAttribute('visible', false);
   marcador.setAttribute('visible', false);
@@ -417,8 +440,7 @@ scene.addEventListener('ar-hit-test-select', (event) => {
     modeloColocado = true;
 
     showARStatus('Personaje colocado. Toca otro punto de la superficie para que camine hasta ahí.');
-    rotationButton.hidden = false;
-    animationButton.hidden = false;
+    updateControlsVisibility();
     uiPanel.classList.remove('is-start-screen');
     return;
   }

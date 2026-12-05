@@ -310,7 +310,7 @@ function reduceModelReflections() {
         mat.envMapIntensity = 0.15;
       }
       if (typeof mat.roughness === 'number') {
-        mat.roughness = 0.92;
+        mat.roughness = 0.05;
       }
       if (typeof mat.metalness === 'number') {
         mat.metalness = 0.02;

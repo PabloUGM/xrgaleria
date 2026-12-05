@@ -11,7 +11,7 @@ AFRAME.registerComponent('room-interior-hdri', {
         texture.mapping = AFRAME.THREE.EquirectangularReflectionMapping;
         scene.object3D.background = null;
         scene.object3D.environment = texture;
-        scene.object3D.environmentIntensity = 0.3;
+        scene.object3D.environmentIntensity = 0.12;
       },
       undefined,
       (error) => console.error('No se pudo cargar el HDRI de la habitación:', error)
@@ -35,8 +35,8 @@ AFRAME.registerComponent('rotation-controller', {
 
 AFRAME.registerComponent('walk-to-target', {
   schema: {
-    speed: { default: 0.65 },
-    turnSpeed: { default: 7 },
+    speed: { default: 1.4 },
+    turnSpeed: { default: 10 },
     stopDistance: { default: 0.05 }
   },
 
@@ -291,10 +291,34 @@ function syncAvailableClips() {
   availableClips = clips.map((clip) => clip.name).filter(Boolean);
 }
 
+function reduceModelReflections() {
+  const mesh = modelo.getObject3D('mesh');
+  if (!mesh) return;
+
+  mesh.traverse((node) => {
+    if (!node.isMesh || !node.material) return;
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+
+    materials.forEach((mat) => {
+      if ('envMapIntensity' in mat) {
+        mat.envMapIntensity = 0.25;
+      }
+      if (typeof mat.roughness === 'number') {
+        mat.roughness = Math.max(mat.roughness, 0.65);
+      }
+      if (typeof mat.metalness === 'number') {
+        mat.metalness = Math.min(mat.metalness, 0.15);
+      }
+      mat.needsUpdate = true;
+    });
+  });
+}
+
 modelo.addEventListener('model-loaded', () => {
   modelLoaded = true;
   modelError = false;
   syncAvailableClips();
+  reduceModelReflections();
   setModelAnimation(resolveClipName(IDLE_ANIMATION, 0), { loop: 'repeat' });
   updateLoadingAndARButton();
 });

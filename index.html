@@ -40,7 +40,7 @@
       webxr="requiredFeatures: hit-test, local-floor; optionalFeatures: hit-test, anchors, dom-overlay; overlayElement: #ui"
       ar-hit-test="type: map">
       <a-assets>
-         <a-asset-item id="perso" src="assets/animacion.glb"></a-asset-item>
+         <a-asset-item id="perso" src="assets/blinky.glb"></a-asset-item>
          <!-- <audio id="sonido" src="assets/brillo.mp3"></audio> -->
       </a-assets>
 <!-- OBJETOS EN ESCENA -->
@@ -50,7 +50,7 @@
         <a-entity id="modelo" gltf-model="#perso" 
                   position="0 0 -2" 
                   scale="1.7 1.7 1.7" 
-                  animation-mixer="clip: look_around; loop: repeat; timeScale: 1; crossFadeDuration: 0.3"
+                  animation-mixer="clip: Idle; loop: repeat; timeScale: 1; crossFadeDuration: 0.3"
                   rotation-controller="speed: 60"
                   walk-to-target="speed: 0.65; turnSpeed: 7"
                   hide-on-enter-ar

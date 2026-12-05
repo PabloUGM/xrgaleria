@@ -300,14 +300,20 @@ function reduceModelReflections() {
     const materials = Array.isArray(node.material) ? node.material : [node.material];
 
     materials.forEach((mat) => {
+      if ('roughnessMap' in mat) {
+        mat.roughnessMap = null;
+      }
+      if ('metalnessMap' in mat) {
+        mat.metalnessMap = null;
+      }
       if ('envMapIntensity' in mat) {
-        mat.envMapIntensity = 0.25;
+        mat.envMapIntensity = 0.15;
       }
       if (typeof mat.roughness === 'number') {
-        mat.roughness = Math.max(mat.roughness, 0.65);
+        mat.roughness = 0.92;
       }
       if (typeof mat.metalness === 'number') {
-        mat.metalness = Math.min(mat.metalness, 0.15);
+        mat.metalness = 0.02;
       }
       mat.needsUpdate = true;
     });

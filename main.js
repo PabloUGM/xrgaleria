@@ -175,6 +175,8 @@ const IDLE_ANIMATION = 'Idle';
 const MOVE_ANIMATION = 'BallSpin_Jump';
 const ACTION_ANIMATION = 'Cursor_Boomerang';
 
+let availableClips = [];
+let completedAction = null;
 let photoModeActive = false;
 let arToastTimer = null;
 let modeloColocado = false;
@@ -274,9 +276,26 @@ function updateLoadingAndARButton() {
   arButton.textContent = 'Iniciar AR';
 }
 
+function resolveClipName(preferredName, fallbackIndex = 0) {
+  if (!availableClips.length) return preferredName;
+  if (availableClips.includes(preferredName)) return preferredName;
+  const caseInsensitive = availableClips.find(
+    (name) => name.toLowerCase() === preferredName.toLowerCase()
+  );
+  return caseInsensitive || availableClips[fallbackIndex] || availableClips[0];
+}
+
+function syncAvailableClips() {
+  const mesh = modelo.getObject3D('mesh');
+  const clips = mesh?.animations || [];
+  availableClips = clips.map((clip) => clip.name).filter(Boolean);
+}
+
 modelo.addEventListener('model-loaded', () => {
   modelLoaded = true;
   modelError = false;
+  syncAvailableClips();
+  setModelAnimation(resolveClipName(IDLE_ANIMATION, 0), { loop: 'repeat' });
   updateLoadingAndARButton();
 });
 
@@ -297,9 +316,10 @@ exitPhotoModeButton.addEventListener('click', () => {
 updateLoadingAndARButton();
 
 function setModelAnimation(clip, { loop = 'repeat', clampWhenFinished = true } = {}) {
-  currentAnimation = clip;
+  const resolvedClip = resolveClipName(clip, 0);
+  currentAnimation = resolvedClip;
   modelo.setAttribute('animation-mixer', {
-    clip,
+    clip: resolvedClip,
     loop,
     clampWhenFinished,
     timeScale: 1,
@@ -546,17 +566,25 @@ modelo.addEventListener('walk-cancelled', () => {
 });
 
 animationButton.addEventListener('click', () => {
-  if (currentAnimation === ACTION_ANIMATION) return;
+  const actionClip = resolveClipName(ACTION_ANIMATION, availableClips.length > 1 ? 1 : 0);
+  if (currentAnimation === actionClip) return;
 
   modelo.components['walk-to-target']?.stop(false);
+  completedAction?.stop();
+  completedAction = null;
   animationButton.disabled = true;
-  setModelAnimation(ACTION_ANIMATION, { loop: 'once', clampWhenFinished: true });
+  setModelAnimation(actionClip, { loop: 'once', clampWhenFinished: true });
 });
 
-modelo.addEventListener('animation-finished', () => {
-  if (currentAnimation !== ACTION_ANIMATION) return;
+modelo.addEventListener('animation-finished', (event) => {
+  const actionClip = resolveClipName(ACTION_ANIMATION, availableClips.length > 1 ? 1 : 0);
+  if (currentAnimation !== actionClip) return;
 
-  setModelAnimation(IDLE_ANIMATION, { loop: 'repeat', clampWhenFinished: true });
+  completedAction = event.detail?.action || null;
+  setModelAnimation(resolveClipName(IDLE_ANIMATION, 0), {
+    loop: 'repeat',
+    clampWhenFinished: true
+  });
   animationButton.disabled = false;
   animationButton.textContent = 'Cambiar animación';
 });

@@ -14,12 +14,11 @@
         }
       }
     </script>
-    <link rel="stylesheet" href="./styles.css?v=7">
+    <link rel="stylesheet" href="./styles.css?v=10">
   </head>
   <body>
     <div id="ui">
       <div id="hotspot-layer" class="hotspot-layer" aria-label="Puntos informativos del personaje">
-        <svg id="hotspot-connectors" class="hotspot-connectors" aria-hidden="true"></svg>
         <div id="hotspot-pins" class="hotspot-pins"></div>
       </div>
       <div id="hotspot-announcer" class="sr-only" role="status" aria-live="polite"></div>
@@ -28,24 +27,120 @@
         <span id="loading-text">Cargando personaje 3D…</span>
       </div>
       <button
-        id="hotspots-toggle"
-        class="hotspots-toggle-button"
+        id="exit-photo-mode"
+        class="photo-exit-button icon-button"
         type="button"
-        aria-pressed="true"
+        aria-label="Mostrar controles"
+        title="Mostrar controles"
         hidden
       >
-        <span class="hotspots-toggle-dot" aria-hidden="true"></span>
-        <span id="hotspots-toggle-label">Ocultar puntos</span>
-      </button>
-      <button id="exit-photo-mode" class="photo-exit-button" type="button" hidden>
-        Mostrar controles
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="17" x2="20" y2="17" />
+          <circle cx="9" cy="7" r="2" fill="currentColor" stroke="none" />
+          <circle cx="15" cy="12" r="2" fill="currentColor" stroke="none" />
+          <circle cx="10" cy="17" r="2" fill="currentColor" stroke="none" />
+        </svg>
       </button>
       <div class="ui-panel is-start-screen is-ar-ready">
         <div id="ar-status" class="info" aria-live="polite" hidden></div>
-        <button id="ar-button" type="button" disabled>Comprobando AR…</button>
-        <button id="rotation-button" type="button" hidden>Iniciar rotación</button>
-        <button id="photo-mode-button" type="button" hidden>Modo foto</button>
-        <button id="anima" type="button">Cambiar animación</button>
+        <div class="ui-actions">
+          <button
+            id="ar-button"
+            class="icon-button"
+            type="button"
+            data-state="loading"
+            aria-label="Comprobando AR…"
+            title="Comprobando AR…"
+            disabled
+          >
+            <svg class="ui-icon icon-ar-ready" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+              <path d="M20 8V6a2 2 0 0 0-2-2h-2" />
+              <path d="M4 16v2a2 2 0 0 0 2 2h2" />
+              <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
+              <path d="m12 7.5 4.2 2.4v4.2L12 16.5l-4.2-2.4V9.9L12 7.5Z" />
+              <path d="M12 12v4.5" />
+              <path d="m12 12 4.2-2.1" />
+              <path d="M12 12 7.8 9.9" />
+            </svg>
+            <svg class="ui-icon icon-ar-exit" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            <svg class="ui-icon icon-ar-unavailable" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m12 7.5 4.2 2.4v4.2L12 16.5l-4.2-2.4V9.9L12 7.5Z" />
+              <line x1="3" y1="3" x2="21" y2="21" />
+            </svg>
+            <span class="btn-spinner icon-ar-loading" aria-hidden="true"></span>
+          </button>
+          <button
+            id="rotation-button"
+            class="icon-button"
+            type="button"
+            data-state="idle"
+            aria-label="Iniciar rotación"
+            title="Iniciar rotación"
+            hidden
+          >
+            <svg class="ui-icon icon-rotate-play" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <svg class="ui-icon icon-rotate-pause" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6" y="5" width="4" height="14" rx="1" />
+              <rect x="14" y="5" width="4" height="14" rx="1" />
+            </svg>
+          </button>
+          <button
+            id="photo-mode-button"
+            class="icon-button"
+            type="button"
+            aria-label="Modo foto"
+            title="Modo foto"
+            hidden
+          >
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5l-2-3Z" />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+          </button>
+          <button
+            id="anima"
+            class="icon-button"
+            type="button"
+            aria-label="Cambiar animación"
+            title="Cambiar animación"
+          >
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+              <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" />
+            </svg>
+          </button>
+          <button
+            id="hotspots-toggle"
+            class="hotspots-toggle-button icon-button"
+            type="button"
+            aria-pressed="true"
+            aria-label="Ocultar puntos"
+            title="Ocultar puntos"
+            data-state="on"
+            hidden
+          >
+            <svg class="ui-icon icon-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <svg class="ui-icon icon-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+              <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+              <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+              <line x1="2" y1="2" x2="22" y2="22" />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
     <a-scene
@@ -64,7 +159,7 @@
         <!-- sound="src: #sonido; on: rotation-start; positional: true" -->
         <a-entity id="modelo" gltf-model="#perso" 
                   position="0 0 -2" 
-                  scale="1.7 1.7 1.7" 
+                  scale="2.86 2.86 2.86" 
                   animation-mixer="clip: Idle; loop: repeat; timeScale: 1; crossFadeDuration: 0.3"
                   rotation-controller="speed: 60"
                   walk-to-target="speed: 1.4; turnSpeed: 10"
@@ -129,7 +224,7 @@
       <a-light type="ambient"  color="white" intensity="1.5" ></a-light> 
        <a-light type="point" position="0 3 -4" color="#ffd9b3" intensity="1.4" distance="15"></a-light> 
 <!-- ESCENA -->
-      <a-camera fov="50" position="0 1.2 2" wasd-controls></a-camera>
+      <a-camera fov="50" position="0 1.35 3.5" wasd-controls></a-camera>
       <a-cylinder
         id="plataforma"
         position="0 -0.06 -2"
@@ -143,6 +238,6 @@
       <a-sky color="#555b65" hide-on-enter-ar></a-sky>
     </a-scene>
     <!-- CONTROLES DE UI -->
-    <script type="module" src="./main.js?v=10"></script>
+    <script type="module" src="./main.js?v=13"></script>
   </body>
 </html>

@@ -133,10 +133,8 @@ const CHARACTER_HOTSPOTS = [
     id: 'cabeza',
     shortLabel: 'Cabeza',
     bone: 'Hair_03',
-    anchorOffset: [-0.01, 0.02, 0.01],
-    pinOffset: [-0.07, 0.14, 0.02],
-    localAnchor: [0, 0.54, 0.02],
-    localPin: [-0.06, 0.67, 0.03],
+    pinOffset: [-0.03, 0.075, 0.02],
+    localPin: [-0.03, 0.6, 0.03],
     badge: 'Diseño de personaje',
     title: 'Cresta de llama',
     subtitle: 'Identidad visual y silueta',
@@ -151,10 +149,8 @@ const CHARACTER_HOTSPOTS = [
     id: 'cursor',
     shortLabel: 'Cursor',
     bone: 'Eyebrow_Cursor',
-    anchorOffset: [0.02, 0.02, 0.02],
-    pinOffset: [0.22, 0.11, 0.04],
-    localAnchor: [0.11, 0.42, 0.14],
-    localPin: [0.31, 0.51, 0.16],
+    pinOffset: [0.11, 0.06, 0.03],
+    localPin: [0.21, 0.47, 0.15],
     badge: 'Animación especial',
     title: 'Cursor Boomerang',
     subtitle: 'Rasgo interactivo principal',
@@ -173,10 +169,8 @@ const CHARACTER_HOTSPOTS = [
     id: 'ojos',
     shortLabel: 'Ojos',
     bone: 'Eye_R',
-    anchorOffset: [-0.04, 0.02, 0.03],
-    pinOffset: [-0.27, 0.14, 0.04],
-    localAnchor: [-0.09, 0.34, 0.14],
-    localPin: [-0.32, 0.46, 0.14],
+    pinOffset: [-0.14, 0.06, 0.03],
+    localPin: [-0.2, 0.39, 0.14],
     badge: 'Expresión facial',
     title: 'Ojos expresivos',
     subtitle: 'Mirada curiosa y articulada',
@@ -191,10 +185,8 @@ const CHARACTER_HOTSPOTS = [
     id: 'cuerpo',
     shortLabel: 'Cuerpo',
     bone: 'UpperArm_L',
-    anchorOffset: [0.04, 0.02, 0.02],
-    pinOffset: [0.23, 0.08, 0.04],
-    localAnchor: [0.16, 0.27, 0.04],
-    localPin: [0.35, 0.33, 0.06],
+    pinOffset: [0.12, 0.02, 0.03],
+    localPin: [0.23, 0.28, 0.06],
     badge: 'Producción WebAR',
     title: 'Cuerpo y desplazamiento',
     subtitle: 'Optimizado para Galería Aumentada',
@@ -335,7 +327,6 @@ AFRAME.registerComponent('character-hotspots', {
 
     CHARACTER_HOTSPOTS.forEach((hotspot) => {
       const pin = hotspotManager.getPinElement(hotspot.id);
-      const connector = hotspotManager.getConnectorElements(hotspot.id);
       if (!pin) return;
 
       const bone = this.bones.get(hotspot.id);
@@ -346,19 +337,11 @@ AFRAME.registerComponent('character-hotspots', {
         modelObj,
         this.pinWorldPos
       );
-      this.computeWorldPoint(
-        bone,
-        hotspot.anchorOffset,
-        hotspot.localAnchor,
-        modelObj,
-        this.anchorWorldPos
-      );
 
       hotspotManager.setPinWorldPosition(hotspot.id, this.pinWorldPos);
 
       const pointDist = this.cameraPos.distanceTo(this.pinWorldPos);
       this.projectedPin.copy(this.pinWorldPos).project(activeCamera);
-      this.projectedAnchor.copy(this.anchorWorldPos).project(activeCamera);
 
       const inFront = this.projectedPin.z >= -1 && this.projectedPin.z <= 1;
       const inView =
@@ -370,10 +353,6 @@ AFRAME.registerComponent('character-hotspots', {
 
       if (!inView) {
         pin.hidden = true;
-        if (connector) {
-          connector.line.style.display = 'none';
-          connector.dot.style.display = 'none';
-        }
         return;
       }
 
@@ -384,36 +363,6 @@ AFRAME.registerComponent('character-hotspots', {
       pin.hidden = false;
       pin.classList.toggle('is-back', isBack);
       pin.style.transform = `translate3d(${pinX.toFixed(1)}px, ${pinY.toFixed(1)}px, 0)`;
-
-      if (connector) {
-        const anchorInFront = this.projectedAnchor.z >= -1 && this.projectedAnchor.z <= 1;
-        const anchorX = (this.projectedAnchor.x * 0.5 + 0.5) * width;
-        const anchorY = (-this.projectedAnchor.y * 0.5 + 0.5) * height;
-        const dx = pinX - anchorX;
-        const dy = pinY - anchorY;
-        const dist = Math.hypot(dx, dy);
-
-        if (anchorInFront && dist > 20) {
-          const trim = 18;
-          const endX = pinX - (dx / dist) * trim;
-          const endY = pinY - (dy / dist) * trim;
-
-          connector.line.style.display = '';
-          connector.line.setAttribute('x1', anchorX.toFixed(1));
-          connector.line.setAttribute('y1', anchorY.toFixed(1));
-          connector.line.setAttribute('x2', endX.toFixed(1));
-          connector.line.setAttribute('y2', endY.toFixed(1));
-          connector.line.classList.toggle('is-back', isBack);
-
-          connector.dot.style.display = '';
-          connector.dot.setAttribute('cx', anchorX.toFixed(1));
-          connector.dot.setAttribute('cy', anchorY.toFixed(1));
-          connector.dot.classList.toggle('is-back', isBack);
-        } else {
-          connector.line.style.display = 'none';
-          connector.dot.style.display = 'none';
-        }
-      }
     });
   }
 });
@@ -478,42 +427,16 @@ AFRAME.registerComponent('spatial-info-panel', {
     this.panelMesh.renderOrder = 10;
     this.panelGroup.add(this.panelMesh);
 
-    this.nodeMaterial = new THREE.MeshBasicMaterial({
-      color: 0xf472b6,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      toneMapped: false,
-      side: THREE.DoubleSide
-    });
-    this.bottomNode = new THREE.Mesh(new THREE.CircleGeometry(0.032, 24), this.nodeMaterial);
-    this.bottomNode.position.set(0, -this.panelHeight / 2 - 0.035, 0.004);
-    this.panelGroup.add(this.bottomNode);
-
-    const tetherPositions = new Float32Array(6);
-    this.tetherGeometry = new THREE.BufferGeometry();
-    this.tetherGeometry.setAttribute('position', new THREE.BufferAttribute(tetherPositions, 3));
-    this.tetherMaterial = new THREE.LineBasicMaterial({
-      color: 0xf472b6,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false
-    });
-    this.tetherLine = new THREE.Line(this.tetherGeometry, this.tetherMaterial);
-    this.tetherLine.frustumCulled = false;
-    this.tetherLine.visible = false;
-
-    const attachTether = () => {
-      this.el.sceneEl?.object3D.add(this.tetherLine);
+    const configureAnisotropy = () => {
       const maxAniso = this.el.sceneEl?.renderer?.capabilities?.getMaxAnisotropy?.();
       if (maxAniso) {
         this.texture.anisotropy = Math.min(8, maxAniso);
       }
     };
     if (this.el.sceneEl?.hasLoaded) {
-      attachTether();
+      configureAnisotropy();
     } else {
-      this.el.sceneEl?.addEventListener('loaded', attachTether, { once: true });
+      this.el.sceneEl?.addEventListener('loaded', configureAnisotropy, { once: true });
     }
 
     this.hitZones = [];
@@ -539,15 +462,10 @@ AFRAME.registerComponent('spatial-info-panel', {
   },
 
   remove: function () {
-    this.tetherLine.parent?.remove(this.tetherLine);
     this.panelMesh.geometry.dispose();
     this.panelMaterial.dispose();
     this.backplateMesh.geometry.dispose();
     this.backplateMaterial.dispose();
-    this.bottomNode.geometry.dispose();
-    this.nodeMaterial.dispose();
-    this.tetherGeometry.dispose();
-    this.tetherMaterial.dispose();
     this.texture.dispose();
     this.backplateTexture.dispose();
   },
@@ -875,7 +793,6 @@ AFRAME.registerComponent('spatial-info-panel', {
 
     if (this.animProgress <= 0.005) {
       this.el.object3D.visible = false;
-      this.tetherLine.visible = false;
       return;
     }
 
@@ -896,14 +813,14 @@ AFRAME.registerComponent('spatial-info-panel', {
     modelEl.object3D.getWorldPosition(this.modelWorldPos);
     modelEl.object3D.getWorldScale(this.modelScale);
 
-    const scaleRatio = Math.max(0.5, this.modelScale.y / 1.7);
+    const scaleRatio = Math.max(0.5, this.modelScale.y / 2.86);
     const bob = reducedMotion ? 0 : Math.sin(this.elapsedTime * 1.9) * 0.022 * scaleRatio;
     const rise = (1 - this.animProgress) * -0.14 * scaleRatio;
 
     // Position the 3D window floating directly above Blinky's head
     this.targetPos.set(
       this.modelWorldPos.x,
-      this.modelWorldPos.y + 1.98 * scaleRatio + bob + rise,
+      this.modelWorldPos.y + 2.38 * scaleRatio + bob + rise,
       this.modelWorldPos.z
     );
     this.el.object3D.position.copy(this.targetPos);
@@ -923,24 +840,6 @@ AFRAME.registerComponent('spatial-info-panel', {
     this.panelGroup.scale.setScalar(easedScale);
     this.panelMaterial.opacity = this.animProgress;
     this.backplateMaterial.opacity = this.animProgress * 0.85;
-    this.nodeMaterial.opacity = this.animProgress * 0.95;
-
-    // Update 3D tether line from bottom of floating window to active hotspot pin
-    const activePinWorld = hotspotManager?.getActivePinWorldPosition?.();
-    if (activePinWorld) {
-      this.el.object3D.updateMatrixWorld(true);
-      this.bottomNode.getWorldPosition(this.bottomWorldPos);
-      this.anchorTargetPos.copy(activePinWorld);
-
-      const posAttr = this.tetherGeometry.attributes.position;
-      posAttr.setXYZ(0, this.bottomWorldPos.x, this.bottomWorldPos.y, this.bottomWorldPos.z);
-      posAttr.setXYZ(1, this.anchorTargetPos.x, this.anchorTargetPos.y, this.anchorTargetPos.z);
-      posAttr.needsUpdate = true;
-      this.tetherMaterial.opacity = this.animProgress * 0.65;
-      this.tetherLine.visible = true;
-    } else {
-      this.tetherLine.visible = false;
-    }
   }
 });
 
@@ -984,11 +883,9 @@ const plataforma = document.querySelector('#plataforma');
 const shadowCatcher = document.querySelector('#ar-shadow-catcher');
 const infoPanel3D = document.querySelector('#info-panel-3d');
 const hotspotLayer = document.querySelector('#hotspot-layer');
-const hotspotConnectors = document.querySelector('#hotspot-connectors');
 const hotspotPinsContainer = document.querySelector('#hotspot-pins');
 const hotspotAnnouncer = document.querySelector('#hotspot-announcer');
 const hotspotsToggleButton = document.querySelector('#hotspots-toggle');
-const hotspotsToggleLabel = document.querySelector('#hotspots-toggle-label');
 const cameraWorldPos = new AFRAME.THREE.Vector3();
 let arSupported = false;
 let arCheckDone = false;
@@ -1010,7 +907,6 @@ let hotspotsEnabled = true;
 let activeHotspotId = null;
 let lastSpatialPanelTapTime = 0;
 const hotspotPins = new Map();
-const hotspotConnectorMap = new Map();
 const hotspotWorldPositions = new Map();
 
 function canShowHotspotsUI() {
@@ -1065,11 +961,22 @@ function syncHotspotActionButton() {
   panel.setContent(buildSpatialPanelData(activeHotspotId));
 }
 
+function setIconButtonState(button, state, label) {
+  if (state) {
+    button.dataset.state = state;
+  }
+  if (label) {
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  }
+}
+
 function updateHotspotsControlsUI() {
   const available = canShowHotspotsUI();
+  const label = hotspotsEnabled ? 'Ocultar puntos' : 'Mostrar puntos';
   hotspotsToggleButton.hidden = !available;
   hotspotsToggleButton.setAttribute('aria-pressed', String(hotspotsEnabled));
-  hotspotsToggleLabel.textContent = hotspotsEnabled ? 'Ocultar puntos' : 'Mostrar puntos';
+  setIconButtonState(hotspotsToggleButton, hotspotsEnabled ? 'on' : 'off', label);
 
   if (!available || !hotspotsEnabled) {
     hotspotLayer.hidden = true;
@@ -1087,12 +994,6 @@ function renderHotspotCard(hotspotId) {
     const isActive = id === data.id;
     pin.classList.toggle('is-active', isActive);
     pin.setAttribute('aria-expanded', String(isActive));
-
-    const connector = hotspotConnectorMap.get(id);
-    if (connector) {
-      connector.line.classList.toggle('is-active', isActive);
-      connector.dot.classList.toggle('is-active', isActive);
-    }
   });
 
   const panel = getSpatialPanelComponent();
@@ -1107,14 +1008,9 @@ function closeHotspotCard({ restoreFocus = false } = {}) {
   const previousId = activeHotspotId;
   activeHotspotId = null;
 
-  hotspotPins.forEach((pin, id) => {
+  hotspotPins.forEach((pin) => {
     pin.classList.remove('is-active');
     pin.setAttribute('aria-expanded', 'false');
-    const connector = hotspotConnectorMap.get(id);
-    if (connector) {
-      connector.line.classList.remove('is-active');
-      connector.dot.classList.remove('is-active');
-    }
   });
 
   getSpatialPanelComponent()?.setContent(null);
@@ -1146,25 +1042,11 @@ function executeActiveHotspotAction() {
 }
 
 function initHotspotPins() {
-  const SVG_NS = 'http://www.w3.org/2000/svg';
   hotspotPinsContainer.replaceChildren();
-  hotspotConnectors.replaceChildren();
   hotspotPins.clear();
-  hotspotConnectorMap.clear();
   hotspotWorldPositions.clear();
 
-  CHARACTER_HOTSPOTS.forEach((hotspot, index) => {
-    const line = document.createElementNS(SVG_NS, 'line');
-    line.setAttribute('class', 'hotspot-line');
-    line.style.display = 'none';
-
-    const dot = document.createElementNS(SVG_NS, 'circle');
-    dot.setAttribute('class', 'hotspot-anchor-dot');
-    dot.setAttribute('r', '3.5');
-    dot.style.display = 'none';
-
-    hotspotConnectors.append(line, dot);
-    hotspotConnectorMap.set(hotspot.id, { line, dot });
+  CHARACTER_HOTSPOTS.forEach((hotspot) => {
     hotspotWorldPositions.set(hotspot.id, new AFRAME.THREE.Vector3());
 
     const button = document.createElement('button');
@@ -1175,15 +1057,15 @@ function initHotspotPins() {
     button.setAttribute('aria-label', `Ver información 3D: ${hotspot.title}`);
     button.setAttribute('aria-expanded', 'false');
 
-    const numberSpan = document.createElement('span');
-    numberSpan.className = 'hotspot-pin-index';
-    numberSpan.textContent = String(index + 1);
+    const dotSpan = document.createElement('span');
+    dotSpan.className = 'hotspot-pin-dot';
+    dotSpan.setAttribute('aria-hidden', 'true');
 
     const labelSpan = document.createElement('span');
     labelSpan.className = 'hotspot-pin-label';
     labelSpan.textContent = hotspot.shortLabel;
 
-    button.append(numberSpan, labelSpan);
+    button.append(dotSpan, labelSpan);
     button.addEventListener('click', (event) => {
       event.stopPropagation();
       if (activeHotspotId === hotspot.id) {
@@ -1206,7 +1088,6 @@ hotspotManager = {
     }
   },
   getPinElement: (id) => hotspotPins.get(id),
-  getConnectorElements: (id) => hotspotConnectorMap.get(id),
   setPinWorldPosition: (id, worldVec) => {
     const stored = hotspotWorldPositions.get(id);
     if (stored) stored.copy(worldVec);
@@ -1355,30 +1236,30 @@ function updateLoadingAndARButton() {
 
   if (!arCheckDone) {
     arButton.disabled = true;
-    arButton.textContent = 'Comprobando AR…';
+    setIconButtonState(arButton, 'loading', 'Comprobando AR…');
     return;
   }
 
   if (!arSupported) {
     arButton.disabled = true;
-    arButton.textContent = 'AR no disponible';
+    setIconButtonState(arButton, 'unavailable', 'AR no disponible');
     return;
   }
 
   if (modelError) {
     arButton.disabled = true;
-    arButton.textContent = 'Error al cargar modelo';
+    setIconButtonState(arButton, 'unavailable', 'Error al cargar modelo');
     return;
   }
 
   if (!modelLoaded) {
     arButton.disabled = true;
-    arButton.textContent = 'Cargando modelo…';
+    setIconButtonState(arButton, 'loading', 'Cargando modelo…');
     return;
   }
 
   arButton.disabled = false;
-  arButton.textContent = 'Iniciar AR';
+  setIconButtonState(arButton, 'ready', 'Iniciar AR');
 }
 
 function resolveClipName(preferredName, fallbackIndex = 0) {
@@ -1455,7 +1336,11 @@ function stopRotation() {
 
   modelo.setAttribute('rotation-controller', 'active', false);
   rotationRunning = false;
-  rotationButton.textContent = rotationStarted ? 'Reanudar rotación' : 'Iniciar rotación';
+  setIconButtonState(
+    rotationButton,
+    'idle',
+    rotationStarted ? 'Reanudar rotación' : 'Iniciar rotación'
+  );
   syncHotspotActionButton();
 }
 
@@ -1556,7 +1441,7 @@ scene.addEventListener('enter-vr', () => {
   setModelAnimation(IDLE_ANIMATION);
   animationButton.disabled = false;
 
-  arButton.textContent = 'Salir de AR';
+  setIconButtonState(arButton, 'exit', 'Salir de AR');
   arButton.disabled = false;
   updateControlsVisibility();
   updateHotspotsControlsUI();
@@ -1647,14 +1532,14 @@ function toggleRotation() {
     modelo.setAttribute('rotation-controller', 'active', true);
     rotationStarted = true;
     rotationRunning = true;
-    rotationButton.textContent = 'Detener rotación';
+    setIconButtonState(rotationButton, 'running', 'Detener rotación');
   } else if (rotationRunning) {
     stopRotation();
   } else {
     modelo.components['walk-to-target']?.stop(false);
     modelo.setAttribute('rotation-controller', 'active', true);
     rotationRunning = true;
-    rotationButton.textContent = 'Detener rotación';
+    setIconButtonState(rotationButton, 'running', 'Detener rotación');
   }
   syncHotspotActionButton();
 }
@@ -1717,6 +1602,6 @@ modelo.addEventListener('animation-finished', (event) => {
     clampWhenFinished: true
   });
   animationButton.disabled = false;
-  animationButton.textContent = 'Cambiar animación';
+  setIconButtonState(animationButton, 'idle', 'Cambiar animación');
   syncHotspotActionButton();
 });

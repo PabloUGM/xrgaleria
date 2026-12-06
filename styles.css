@@ -5,11 +5,265 @@
   pointer-events: none;
 }
 
+#ui .hotspot-layer,
+#ui.a-dom-overlay .hotspot-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none !important;
+}
+
+.hotspot-layer[hidden] {
+  display: none;
+}
+
+#ui .hotspot-connectors,
+#ui .hotspot-pins {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none !important;
+}
+
+.hotspot-connectors {
+  z-index: 1;
+}
+
+.hotspot-pins {
+  z-index: 2;
+}
+
+.hotspot-line {
+  stroke: rgba(248, 250, 252, 0.55);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  stroke-linecap: round;
+  transition: stroke 180ms ease, opacity 180ms ease;
+}
+
+.hotspot-line.is-back {
+  opacity: 0.3;
+}
+
+.hotspot-line.is-active {
+  stroke: #f472b6;
+  stroke-width: 2;
+  stroke-dasharray: none;
+  opacity: 0.95;
+}
+
+.hotspot-anchor-dot {
+  fill: rgba(248, 250, 252, 0.85);
+  stroke: rgba(15, 23, 42, 0.75);
+  stroke-width: 1.25;
+  transition: fill 180ms ease, opacity 180ms ease;
+}
+
+.hotspot-anchor-dot.is-back {
+  opacity: 0.3;
+}
+
+.hotspot-anchor-dot.is-active {
+  fill: #f472b6;
+  opacity: 1;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.hotspot-pin {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.94);
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.86);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.48), 0 0 0 3px rgba(244, 114, 182, 0.25);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  will-change: transform, opacity;
+  transition: opacity 200ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.hotspot-pin::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+
+.hotspot-pin::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 2px solid rgba(244, 114, 182, 0.72);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: hotspot-pulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.hotspot-pin[hidden] {
+  display: none;
+}
+
+.hotspot-pin.is-back {
+  opacity: 0.45;
+}
+
+.hotspot-pin:hover,
+.hotspot-pin:focus-visible {
+  z-index: 3;
+  opacity: 1;
+  border-color: #ffffff;
+  background: linear-gradient(135deg, #ec4899, #db2777);
+  box-shadow: 0 8px 22px rgba(219, 39, 119, 0.45), 0 0 0 4px rgba(249, 168, 212, 0.32);
+}
+
+.hotspot-pin:focus-visible {
+  outline: 3px solid #f9a8d4;
+  outline-offset: 4px;
+}
+
+.hotspot-pin.is-active {
+  z-index: 4;
+  opacity: 1;
+  border-color: #ffffff;
+  background: linear-gradient(135deg, #ec4899, #be185d);
+  box-shadow: 0 10px 26px rgba(219, 39, 119, 0.55), 0 0 0 5px rgba(244, 114, 182, 0.36);
+}
+
+.hotspot-pin.is-active::after {
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+.hotspot-pin-index {
+  position: relative;
+  z-index: 1;
+}
+
+.hotspot-pin-label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translate(-50%, 4px);
+  padding: 5px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.36);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.hotspot-pin:hover .hotspot-pin-label,
+.hotspot-pin:focus-visible .hotspot-pin-label {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@keyframes hotspot-pulse {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.85;
+  }
+  70%,
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.hotspots-toggle-button {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  left: calc(env(safe-area-inset-left, 0px) + 16px);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.84);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.28);
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.hotspots-toggle-button[hidden] {
+  display: none;
+}
+
+.hotspots-toggle-button:hover {
+  background: rgba(15, 23, 42, 0.94);
+  border-color: rgba(255, 255, 255, 0.3);
+  transform: translateY(-1px);
+}
+
+.hotspots-toggle-button:focus-visible {
+  outline: 3px solid #f9a8d4;
+  outline-offset: 3px;
+}
+
+.hotspots-toggle-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f472b6;
+  box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.25);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.hotspots-toggle-button[aria-pressed="false"] .hotspots-toggle-dot {
+  background: #64748b;
+  box-shadow: none;
+}
+
 .loading-pill {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 16px);
   left: 50%;
+  z-index: 3;
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
@@ -92,6 +346,7 @@
   position: absolute;
   left: 50%;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  z-index: 3;
   transform: translateX(-50%);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -216,6 +471,13 @@
 }
 
 @media (max-width: 560px) {
+  .hotspots-toggle-button {
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    left: calc(env(safe-area-inset-left, 0px) + 12px);
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
   .ui-panel {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -248,12 +510,18 @@
 @media (prefers-reduced-motion: reduce) {
   .ui-panel,
   .ui-panel button,
-  .photo-exit-button {
+  .photo-exit-button,
+  .hotspot-pin,
+  .hotspot-pin-label,
+  .hotspot-line,
+  .hotspot-anchor-dot,
+  .hotspots-toggle-button {
     transition: none;
   }
 
   #ar-status.is-loading::before,
-  .loading-spinner {
+  .loading-spinner,
+  .hotspot-pin::after {
     animation: none;
   }
 }

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Capa_1" xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256">
+  <!-- Generator: Adobe Illustrator 31.0.0, SVG Export Plug-In . SVG Version: 2.1.5 Build 84)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: #fdba74;
+        opacity: .8;
+      }
+
+      .st0, .st1, .st2, .st3 {
+        isolation: isolate;
+      }
+
+      .st1 {
+        fill: url(#Degradado_sin_nombre_3);
+        opacity: .9;
+      }
+
+      .st2 {
+        fill: #fb923c;
+        opacity: .9;
+      }
+
+      .st4 {
+        fill: url(#Degradado_sin_nombre_2);
+      }
+
+      .st5 {
+        fill: url(#Degradado_sin_nombre);
+      }
+
+      .st3 {
+        fill: #fde047;
+        opacity: .9;
+      }
+    </style>
+    <radialGradient id="Degradado_sin_nombre" data-name="Degradado sin nombre" cx="-551.3" cy="511.6" fx="-551.3" fy="511.6" r=".6" gradientTransform="translate(141270 131073) scale(256 -256)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3b1d36"/>
+      <stop offset="1" stop-color="#0f172a"/>
+    </radialGradient>
+    <linearGradient id="Degradado_sin_nombre_2" data-name="Degradado sin nombre 2" x1="-549.6" y1="510.5" x2="-549.3" y2="511.5" gradientTransform="translate(76822.4866 84037.8449) scale(139.5761 -164.2512)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ef4444"/>
+      <stop offset=".5" stop-color="#f97316"/>
+      <stop offset="1" stop-color="#fde047"/>
+    </linearGradient>
+    <linearGradient id="Degradado_sin_nombre_3" data-name="Degradado sin nombre 3" x1="-547" y1="509.4" x2="-547" y2="509.8" gradientTransform="translate(45692.6175 52627.3504) scale(83.3338 -102.9364)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fb923c"/>
+      <stop offset="1" stop-color="#fef08a"/>
+    </linearGradient>
+  </defs>
+  <rect class="st5" width="256" height="256"/>
+  <path class="st4" d="M176.6,29c1.3-.4,2.4.9,1.8,2.1-14,31-1.7,31,9.9,60.1,10,24,4,58-12,78s-40,30-66,28c-30-2-52-22-56-52C52.5,82.4,100.3,49.5,176.6,29Z"/>
+  <path class="st1" d="M138.7,147.3c5.1-2.4,11-.4,10.7,5.3-.6,11-5.8,19.7-15.9,26.9-12,10-30,12-44,4s-18.9-16.1-19.5-28.5c-.3-6.2,6.6-10,11.6-6.5C92.1,155.9,109.8,160.9,138.7,147.3Z"/>
+  <circle class="st3" cx="170.8" cy="103.5" r="6"/>
+  <circle class="st2" cx="72.4" cy="100.6" r="4"/>
+  <circle class="st0" cx="180.5" cy="117.3" r="3.5"/>
+</svg>

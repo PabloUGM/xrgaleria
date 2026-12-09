@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Capa_1" xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256">
+  <!-- Generator: Adobe Illustrator 31.0.0, SVG Export Plug-In . SVG Version: 2.1.5 Build 84)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: url(#Degradado_sin_nombre_2);
+        stroke-width: 5px;
+      }
+
+      .st0, .st1, .st2 {
+        stroke: #1e293b;
+        stroke-linejoin: round;
+      }
+
+      .st1 {
+        fill: url(#Degradado_sin_nombre_3);
+      }
+
+      .st1, .st2 {
+        stroke-width: 6px;
+      }
+
+      .st3 {
+        fill: #f97316;
+        stroke: #fff;
+        stroke-width: 4px;
+      }
+
+      .st2 {
+        fill: #f8fafc;
+      }
+
+      .st4 {
+        fill: url(#Degradado_sin_nombre);
+      }
+    </style>
+    <radialGradient id="Degradado_sin_nombre" data-name="Degradado sin nombre" cx="-551.3" cy="511.5" fx="-551.3" fy="511.5" r=".6" gradientTransform="translate(141270 131073) scale(256 -256)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1e293b"/>
+      <stop offset="1" stop-color="#0f172a"/>
+    </radialGradient>
+    <linearGradient id="Degradado_sin_nombre_3" data-name="Degradado sin nombre 3" x1="-547.6" y1="504.8" x2="-546.6" y2="504.8" gradientTransform="translate(47170 16848) scale(86 -33)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ec4899"/>
+      <stop offset=".3" stop-color="#a855f7"/>
+      <stop offset=".6" stop-color="#38bdf8"/>
+      <stop offset=".8" stop-color="#22c55e"/>
+      <stop offset="1" stop-color="#facc15"/>
+    </linearGradient>
+    <linearGradient id="Degradado_sin_nombre_2" data-name="Degradado sin nombre 2" x1="-541.4" y1="506.7" x2="-540.4" y2="505.7" gradientTransform="translate(23924 22433) scale(44 -44)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect class="st4" width="256" height="256"/>
+  <path class="st1" d="M80,174q44,18,86,0l-4,24q-38,18-78,0L80,174Z"/>
+  <circle class="st3" cx="123.3" cy="202.5" r="14"/>
+  <path class="st2" d="M160.9,172.1s2.6-3.9,21-2.6,24.5,1.1,24,.9c-.7-.2-1-1.1-.7-1.9,2.2-5.7,8.4-24.4-5.2-27.7s-37.8,3.2-37.8,3.2c0,0-.3-18.4,3.9-30.4s17.1-46.8,17.4-56.5-5.2-14.9-13.2-16.5-12-.9-13.3,2c-1.3,2.9-18.4,59.4-19,63.3-.7,3.9-2.6,4.2-2.6,4.2l-4.9-.3,1.6-81.4s-6.4-3.3-15.5-2.3-14.5,4.8-14.5,4.8l-.3,77.6-6.8,1.9s-12-49.4-15.2-56.2-10-5.8-11.3-5.8-16.8,8.1-15.5,11,12.9,55.2,16.5,63,10.9,35.5,14.2,42.3C93.4,185,128.9,185.7,160.9,172.1Z"/>
+  <polygon class="st0" points="123.7 137.6 145.7 147.6 145.7 171.6 123.7 181.6 101.7 171.6 101.7 147.6 123.7 137.6"/>
+</svg>

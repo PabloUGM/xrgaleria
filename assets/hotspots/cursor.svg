@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="65%">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </radialGradient>
+    <linearGradient id="tri" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="55%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <path d="M52 162c-16-46 10-96 58-110 38-12 80 4 98 38" fill="none" stroke="url(#arc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="18 14"/>
+  <path d="M204 124c10 42-16 84-60 94-34 8-70-6-88-34" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="6" stroke-linecap="round"/>
+  <polygon points="134,54 202,174 66,174" fill="#38bdf8" opacity="0.22" transform="translate(0 6) scale(1.06) translate(-8 -8)"/>
+  <polygon points="134,58 196,168 72,168" fill="url(#tri)" stroke="#93c5fd" stroke-width="5" stroke-linejoin="round"/>
+  <polygon points="134,82 172,152 96,152" fill="#93c5fd" opacity="0.22"/>
+</svg>

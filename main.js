@@ -135,15 +135,9 @@ const CHARACTER_HOTSPOTS = [
     bone: 'Hair_03',
     pinOffset: [-0.03, 0.075, 0.02],
     localPin: [-0.03, 0.6, 0.03],
-    badge: 'Diseño de personaje',
-    title: 'Cresta de llama',
-    subtitle: 'Identidad visual y silueta',
-    description:
-      'La cresta superior en forma de llama corona la cabeza de Blinky y aporta dinamismo a su silueta, haciendo que destaque desde cualquier ángulo en la experiencia.',
-    specs: [
-      { label: 'Rigging', value: '3 huesos (Hair_01–03)' },
-      { label: 'Estilo', value: 'Personaje 3D estilizado' }
-    ]
+    image: 'assets/hotspots/cabeza.svg',
+    title: 'Cabeza',
+    description: 'Cabeza con forma de gota de pintura algo estilizada.'
   },
   {
     id: 'cursor',
@@ -151,55 +145,41 @@ const CHARACTER_HOTSPOTS = [
     bone: 'Eyebrow_Cursor',
     pinOffset: [0.11, 0.06, 0.03],
     localPin: [0.21, 0.47, 0.15],
-    badge: 'Animación especial',
-    title: 'Cursor Boomerang',
-    subtitle: 'Rasgo interactivo principal',
-    description:
-      'El triángulo azul sobre el ojo representa un cursor digital. Al activar la animación de acción, Blinky lo lanza como boomerang antes de regresar a su postura de espera.',
-    specs: [
-      { label: 'Clip 3D', value: 'Cursor_Boomerang' },
-      { label: 'Elemento', value: 'Eyebrow_Cursor' }
-    ],
-    action: {
-      type: 'play-action',
-      label: 'Probar animación'
-    }
+    image: 'assets/hotspots/cursor.svg',
+    title: 'Cursor',
+    description: 'Pequeño polígono como cursor.'
   },
   {
-    id: 'ojos',
-    shortLabel: 'Ojos',
+    id: 'pupilas',
+    shortLabel: 'Pupilas',
     bone: 'Eye_R',
     pinOffset: [-0.14, 0.06, 0.03],
     localPin: [-0.2, 0.39, 0.14],
-    badge: 'Expresión facial',
-    title: 'Ojos expresivos',
-    subtitle: 'Mirada curiosa y articulada',
-    description:
-      'Sus ojos asimétricos con pupilas geométricas refuerzan el carácter curioso y cercano del personaje, manteniendo expresividad constante durante el ciclo Idle.',
-    specs: [
-      { label: 'Rig facial', value: 'Eye_L / Eye_R + Pupilas' },
-      { label: 'Ciclo base', value: 'Idle continuo' }
-    ]
+    image: 'assets/hotspots/ojos.svg',
+    title: 'Pupilas',
+    description: 'Pupilas basadas en Keyframes.'
   },
   {
-    id: 'cuerpo',
-    shortLabel: 'Cuerpo',
-    bone: 'UpperArm_L',
-    pinOffset: [0.12, 0.02, 0.03],
-    localPin: [0.23, 0.28, 0.06],
-    badge: 'Producción WebAR',
-    title: 'Cuerpo y desplazamiento',
-    subtitle: 'Optimizado para Galería Aumentada',
+    id: 'guantes',
+    shortLabel: 'Guantes',
+    bone: 'Hand_L',
+    pinOffset: [0.09, 0.02, 0.03],
+    localPin: [0.23, 0.24, 0.06],
+    image: 'assets/hotspots/guantes.svg',
+    title: 'Guantes',
     description:
-      'Modelado, texturizado y riggeado para la exposición Galería Aumentada. En modo AR puede ubicarse sobre superficies reales y desplazarse con un salto giratorio.',
-    specs: [
-      { label: 'Formato', value: 'GLB / glTF + HDRI' },
-      { label: 'Movimiento', value: 'BallSpin_Jump' }
-    ],
-    action: {
-      type: 'toggle-rotation',
-      label: 'Iniciar rotación'
-    }
+      'Guantes con una ruleta de color que indican el color principal y secundario del personaje.'
+  },
+  {
+    id: 'zapatos',
+    shortLabel: 'Zapatos',
+    bone: 'Toe_R',
+    pinOffset: [-0.08, 0.0, 0.04],
+    localPin: [-0.18, 0.04, 0.1],
+    image: 'assets/hotspots/zapatos.svg',
+    title: 'Zapatos',
+    description:
+      'Zapatos con un pequeño frame de animación. La punta refleja la punta de un lápiz gráfico.'
   }
 ];
 
@@ -371,10 +351,11 @@ AFRAME.registerComponent('spatial-info-panel', {
   init: function () {
     const THREE = AFRAME.THREE;
 
-    this.canvasWidth = 1024;
-    this.canvasHeight = 620;
-    this.panelWidth = 1.92;
-    this.panelHeight = 1.16;
+    this.canvasWidth = 960;
+    this.canvasHeight = 400;
+    this.panelWidth = 1.82;
+    this.panelHeight = 0.76;
+    this.imageCache = new Map();
 
     this.canvas = document.createElement('canvas');
     this.canvas.width = this.canvasWidth;
@@ -388,8 +369,8 @@ AFRAME.registerComponent('spatial-info-panel', {
     this.texture.generateMipmaps = false;
 
     this.backplateCanvas = document.createElement('canvas');
-    this.backplateCanvas.width = 512;
-    this.backplateCanvas.height = 310;
+    this.backplateCanvas.width = 480;
+    this.backplateCanvas.height = 200;
     this.renderBackplateTexture();
     this.backplateTexture = new THREE.CanvasTexture(this.backplateCanvas);
     this.backplateTexture.colorSpace = THREE.SRGBColorSpace;
@@ -557,6 +538,28 @@ AFRAME.registerComponent('spatial-info-panel', {
     return { hitPanel: true, zoneId: null };
   },
 
+  getOrLoadImage: function (src) {
+    if (!src) return null;
+    let entry = this.imageCache.get(src);
+    if (!entry) {
+      const img = new Image();
+      img.decoding = 'async';
+      entry = { img, loaded: false, error: false };
+      img.onload = () => {
+        entry.loaded = true;
+        if (this.isOpen && this.currentData?.image === src) {
+          this.renderCanvas();
+        }
+      };
+      img.onerror = () => {
+        entry.error = true;
+      };
+      img.src = src;
+      this.imageCache.set(src, entry);
+    }
+    return entry.loaded ? entry.img : null;
+  },
+
   renderCanvas: function () {
     const data = this.currentData;
     if (!data) return;
@@ -564,7 +567,7 @@ AFRAME.registerComponent('spatial-info-panel', {
     const ctx = this.ctx;
     const W = this.canvasWidth;
     const H = this.canvasHeight;
-    const padX = 48;
+    const pad = 34;
     const fontFamily =
       'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
@@ -572,206 +575,110 @@ AFRAME.registerComponent('spatial-info-panel', {
     ctx.clearRect(0, 0, W, H);
 
     // Main spatial frosted-glass card
-    drawRoundedRectPath(ctx, 14, 14, W - 28, H - 28, 44);
-    const bgGrad = ctx.createLinearGradient(0, 14, 0, H - 14);
+    drawRoundedRectPath(ctx, 12, 12, W - 24, H - 24, 38);
+    const bgGrad = ctx.createLinearGradient(0, 12, 0, H - 12);
     bgGrad.addColorStop(0, 'rgba(18, 28, 52, 0.94)');
     bgGrad.addColorStop(1, 'rgba(10, 17, 34, 0.95)');
     ctx.fillStyle = bgGrad;
     ctx.fill();
 
-    // Subtle top specular highlight
+    // Subtle top highlight & accent bar
     ctx.save();
-    drawRoundedRectPath(ctx, 14, 14, W - 28, H - 28, 44);
+    drawRoundedRectPath(ctx, 12, 12, W - 24, H - 24, 38);
     ctx.clip();
-    const sheen = ctx.createLinearGradient(0, 14, 0, 210);
-    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.09)');
+    const sheen = ctx.createLinearGradient(0, 12, 0, 140);
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
     sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = sheen;
-    ctx.fillRect(14, 14, W - 28, 200);
+    ctx.fillRect(12, 12, W - 24, 130);
 
-    // Luminous top accent bar
-    const accentGrad = ctx.createLinearGradient(padX, 0, W - padX, 0);
+    const accentGrad = ctx.createLinearGradient(pad, 0, W - pad, 0);
     accentGrad.addColorStop(0, '#ec4899');
     accentGrad.addColorStop(0.55, '#f472b6');
     accentGrad.addColorStop(1, '#38bdf8');
     ctx.fillStyle = accentGrad;
-    ctx.fillRect(padX, 14, W - padX * 2, 5);
+    ctx.fillRect(pad, 12, W - pad * 2, 4);
     ctx.restore();
 
     // Crisp outer glass rim
-    drawRoundedRectPath(ctx, 14, 14, W - 28, H - 28, 44);
-    ctx.lineWidth = 2.5;
+    drawRoundedRectPath(ctx, 12, 12, W - 24, H - 24, 38);
+    ctx.lineWidth = 2.2;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
     ctx.stroke();
 
-    // Header: category pill
-    const badgeText = data.badge.toUpperCase();
-    ctx.font = `700 20px ${fontFamily}`;
-    const badgeWidth = Math.ceil(ctx.measureText(badgeText).width) + 38;
-    const badgeY = 48;
-    const badgeH = 42;
+    // Left: reference image frame
+    const imgSize = Math.min(286, H - pad * 2 - 12);
+    const imgX = pad + 6;
+    const imgY = (H - imgSize) / 2;
 
-    drawRoundedRectPath(ctx, padX, badgeY, badgeWidth, badgeH, 21);
-    ctx.fillStyle = 'rgba(244, 114, 182, 0.17)';
+    ctx.save();
+    drawRoundedRectPath(ctx, imgX, imgY, imgSize, imgSize, 26);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
     ctx.fill();
-    ctx.lineWidth = 1.8;
-    ctx.strokeStyle = 'rgba(244, 114, 182, 0.48)';
+    ctx.clip();
+
+    const loadedImg = this.getOrLoadImage(data.image);
+    if (loadedImg) {
+      const srcW = loadedImg.naturalWidth || loadedImg.width || imgSize;
+      const srcH = loadedImg.naturalHeight || loadedImg.height || imgSize;
+      const scale = Math.max(imgSize / srcW, imgSize / srcH);
+      const drawW = srcW * scale;
+      const drawH = srcH * scale;
+      const drawX = imgX + (imgSize - drawW) / 2;
+      const drawY = imgY + (imgSize - drawH) / 2;
+      ctx.drawImage(loadedImg, drawX, drawY, drawW, drawH);
+    }
+    ctx.restore();
+
+    drawRoundedRectPath(ctx, imgX, imgY, imgSize, imgSize, 26);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
     ctx.stroke();
 
-    ctx.fillStyle = '#fbcfe8';
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    ctx.fillText(badgeText, padX + 19, badgeY + badgeH / 2 + 1);
-
-    // Header: step indicator
-    ctx.font = `600 22px ${fontFamily}`;
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText(data.stepText, padX + badgeWidth + 18, badgeY + badgeH / 2 + 1);
-
-    // Header: close button
-    const closeSize = 54;
-    const closeX = W - padX - closeSize;
-    const closeY = 42;
+    // Top-right close button
+    const closeSize = 46;
+    const closeX = W - pad - closeSize;
+    const closeY = pad;
     const closeHovered = this.hoveredZone === 'close';
     drawRoundedRectPath(ctx, closeX, closeY, closeSize, closeSize, closeSize / 2);
     ctx.fillStyle = closeHovered ? 'rgba(244, 114, 182, 0.28)' : 'rgba(255, 255, 255, 0.09)';
     ctx.fill();
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.6;
     ctx.strokeStyle = closeHovered ? 'rgba(249, 168, 212, 0.7)' : 'rgba(255, 255, 255, 0.18)';
     ctx.stroke();
 
     ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     const cx = closeX + closeSize / 2;
     const cy = closeY + closeSize / 2;
     ctx.beginPath();
-    ctx.moveTo(cx - 10, cy - 10);
-    ctx.lineTo(cx + 10, cy + 10);
-    ctx.moveTo(cx + 10, cy - 10);
-    ctx.lineTo(cx - 10, cy + 10);
+    ctx.moveTo(cx - 8, cy - 8);
+    ctx.lineTo(cx + 8, cy + 8);
+    ctx.moveTo(cx + 8, cy - 8);
+    ctx.lineTo(cx - 8, cy + 8);
     ctx.stroke();
     this.registerHitZone('close', closeX - 8, closeY - 8, closeSize + 16, closeSize + 16);
 
-    // Title & subtitle
+    // Right: title + short description
+    const textX = imgX + imgSize + 32;
+    const textMaxW = W - textX - pad - 8;
+    const titleMaxW = closeX - textX - 18;
+
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
-    ctx.font = `800 44px ${fontFamily}`;
+    ctx.font = `800 52px ${fontFamily}`;
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(data.title, padX, 152);
+    ctx.fillText(data.title, textX, imgY + 56, titleMaxW);
 
-    ctx.font = `600 25px ${fontFamily}`;
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillText(data.subtitle, padX, 190);
-
-    // Description (wrapped cleanly)
-    ctx.font = `400 25px ${fontFamily}`;
-    ctx.fillStyle = '#cbd5e1';
-    const descLines = wrapCanvasText(ctx, data.description, W - padX * 2);
-    let textY = 240;
-    descLines.slice(0, 3).forEach((line) => {
-      ctx.fillText(line, padX, textY);
-      textY += 36;
+    ctx.font = `500 34px ${fontFamily}`;
+    ctx.fillStyle = '#e2e8f0';
+    const descLines = wrapCanvasText(ctx, data.description, textMaxW);
+    let textY = imgY + 118;
+    descLines.slice(0, 4).forEach((line) => {
+      ctx.fillText(line, textX, textY);
+      textY += 46;
     });
-
-    // Spec cards (2 columns)
-    const specTop = 368;
-    const specGap = 18;
-    const specWidth = (W - padX * 2 - specGap) / 2;
-    const specHeight = 96;
-
-    data.specs.slice(0, 2).forEach((spec, idx) => {
-      const sx = padX + idx * (specWidth + specGap);
-      drawRoundedRectPath(ctx, sx, specTop, specWidth, specHeight, 22);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.065)';
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-      ctx.stroke();
-
-      ctx.font = `700 18px ${fontFamily}`;
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText(spec.label.toUpperCase(), sx + 22, specTop + 34);
-
-      ctx.font = `650 24px ${fontFamily}`;
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillText(spec.value, sx + 22, specTop + 70);
-    });
-
-    // Subtle divider before footer
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(padX, 490);
-    ctx.lineTo(W - padX, 490);
-    ctx.stroke();
-
-    // Footer buttons (single balanced horizontal row)
-    const btnY = 510;
-    const btnH = 66;
-    const btnGap = 16;
-    const totalW = W - padX * 2;
-
-    const drawButton = ({ id, x, w, label, primary = false, disabled = false }) => {
-      const hovered = !disabled && this.hoveredZone === id;
-      drawRoundedRectPath(ctx, x, btnY, w, btnH, 20);
-
-      if (primary) {
-        const pGrad = ctx.createLinearGradient(x, btnY, x + w, btnY + btnH);
-        if (hovered) {
-          pGrad.addColorStop(0, '#ec4899');
-          pGrad.addColorStop(1, '#db2777');
-        } else {
-          pGrad.addColorStop(0, '#db2777');
-          pGrad.addColorStop(1, '#be185d');
-        }
-        ctx.fillStyle = disabled ? 'rgba(219, 39, 119, 0.45)' : pGrad;
-        ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = hovered ? 'rgba(255, 255, 255, 0.42)' : 'rgba(255, 255, 255, 0.12)';
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = hovered ? 'rgba(255, 255, 255, 0.17)' : 'rgba(255, 255, 255, 0.08)';
-        ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = hovered ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 255, 255, 0.16)';
-        ctx.stroke();
-      }
-
-      ctx.font = `700 23px ${fontFamily}`;
-      ctx.fillStyle = disabled ? 'rgba(248, 250, 252, 0.7)' : '#ffffff';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, x + w / 2, btnY + btnH / 2 + 1);
-
-      if (!disabled) {
-        this.registerHitZone(id, x, btnY, w, btnH);
-      }
-    };
-
-    if (data.actionLabel) {
-      const navW = Math.floor(totalW * 0.255);
-      const actW = totalW - navW * 2 - btnGap * 2;
-      drawButton({ id: 'prev', x: padX, w: navW, label: '← Anterior' });
-      drawButton({
-        id: 'action',
-        x: padX + navW + btnGap,
-        w: actW,
-        label: data.actionLabel,
-        primary: true,
-        disabled: data.actionDisabled
-      });
-      drawButton({
-        id: 'next',
-        x: padX + navW + actW + btnGap * 2,
-        w: navW,
-        label: 'Siguiente →'
-      });
-    } else {
-      const navW = (totalW - btnGap) / 2;
-      drawButton({ id: 'prev', x: padX, w: navW, label: '← Anterior' });
-      drawButton({ id: 'next', x: padX + navW + btnGap, w: navW, label: 'Siguiente →' });
-    }
 
     this.texture.needsUpdate = true;
   },
@@ -820,7 +727,7 @@ AFRAME.registerComponent('spatial-info-panel', {
     // Position the 3D window floating directly above Blinky's head
     this.targetPos.set(
       this.modelWorldPos.x,
-      this.modelWorldPos.y + 2.38 * scaleRatio + bob + rise,
+      this.modelWorldPos.y + 2.18 * scaleRatio + bob + rise,
       this.modelWorldPos.z
     );
     this.el.object3D.position.copy(this.targetPos);
@@ -920,46 +827,18 @@ function getSpatialPanelComponent() {
 }
 
 function buildSpatialPanelData(hotspotId) {
-  const index = CHARACTER_HOTSPOTS.findIndex((item) => item.id === hotspotId);
-  if (index === -1) return null;
-
-  const hotspot = CHARACTER_HOTSPOTS[index];
-  let actionLabel = null;
-  let actionDisabled = false;
-
-  if (hotspot.action?.type === 'toggle-rotation' && !scene.is('ar-mode')) {
-    actionLabel = rotationRunning
-      ? 'Detener rotación'
-      : rotationStarted
-        ? 'Reanudar rotación'
-        : 'Iniciar rotación';
-  } else if (hotspot.action?.type === 'play-action') {
-    actionDisabled = animationButton.disabled;
-    actionLabel = actionDisabled ? 'Reproduciendo…' : hotspot.action.label;
-  }
+  const hotspot = CHARACTER_HOTSPOTS.find((item) => item.id === hotspotId);
+  if (!hotspot) return null;
 
   return {
     id: hotspot.id,
-    badge: hotspot.badge,
-    stepText: `${String(index + 1).padStart(2, '0')} / ${String(CHARACTER_HOTSPOTS.length).padStart(
-      2,
-      '0'
-    )}`,
+    image: hotspot.image,
     title: hotspot.title,
-    subtitle: hotspot.subtitle,
-    description: hotspot.description,
-    specs: hotspot.specs,
-    actionLabel,
-    actionDisabled
+    description: hotspot.description
   };
 }
 
-function syncHotspotActionButton() {
-  if (!activeHotspotId) return;
-  const panel = getSpatialPanelComponent();
-  if (!panel) return;
-  panel.setContent(buildSpatialPanelData(activeHotspotId));
-}
+function syncHotspotActionButton() {}
 
 function setIconButtonState(button, state, label) {
   if (state) {
@@ -1000,7 +879,7 @@ function renderHotspotCard(hotspotId) {
   panel?.setContent(data);
 
   if (hotspotAnnouncer) {
-    hotspotAnnouncer.textContent = `${data.title}. ${data.subtitle}. ${data.description}`;
+    hotspotAnnouncer.textContent = `${data.title}. ${data.description}`;
   }
 }
 

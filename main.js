@@ -826,6 +826,9 @@ function createSpatialAudioController() {
   const loadingPromises = new Map();
   let listener = null;
   let listenerAttached = false;
+  let audioUnlocked = false;
+  let idleLoopSound = null;
+  let idleLoopTarget = null;
 
   function ensureListener() {
     if (!listener) {
@@ -899,8 +902,66 @@ function createSpatialAudioController() {
   }
 
   function unlock() {
+    audioUnlocked = true;
     ensureListener();
     preloadAll();
+  }
+
+  function createJugglingIdleBuffer(ctx) {
+    const sampleRate = ctx.sampleRate;
+    const duration = 2.4;
+    const length = Math.floor(sampleRate * duration);
+    const buffer = ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    // 6 playful toss-and-catch juggling beats across a seamless 2.4s loop
+    const beats = [
+      { t: 0.08, freq: 523.25, toss: true },
+      { t: 0.48, freq: 659.25, toss: false },
+      { t: 0.88, freq: 587.33, toss: true },
+      { t: 1.28, freq: 783.99, toss: false },
+      { t: 1.68, freq: 659.25, toss: true },
+      { t: 2.08, freq: 587.33, toss: false }
+    ];
+
+    let lp = 0;
+    let bp = 0;
+    for (let i = 0; i < length; i += 1) {
+      const t = i / sampleRate;
+      const white = Math.random() * 2 - 1;
+      let sample = 0;
+
+      for (let b = 0; b < beats.length; b += 1) {
+        const beat = beats[b];
+        let dt = t - beat.t;
+        if (dt < -duration / 2) dt += duration;
+        if (dt > duration / 2) dt -= duration;
+        if (dt < 0 || dt > 0.24) continue;
+
+        // Bubbly cartoon pop/boing pitch glide
+        const pitchGlide = beat.toss ? 1 + 0.38 * (dt / 0.16) : 1.18 - 0.26 * (dt / 0.16);
+        const popEnv = Math.sin(Math.min(1, dt / 0.015) * (Math.PI / 2)) * Math.exp(-dt * 24);
+        const pop =
+          (Math.sin(2 * Math.PI * beat.freq * pitchGlide * dt) * 0.65 +
+            Math.sin(2 * Math.PI * beat.freq * 2 * pitchGlide * dt) * 0.2) *
+          popEnv *
+          0.34;
+
+        // Soft airy flick/whoosh as each ball rises
+        const whooshEnv = Math.exp(-Math.pow((dt - 0.055) / 0.038, 2));
+        const cutoff = beat.toss ? 1150 : 820;
+        const f = Math.min(0.42, (2 * Math.PI * cutoff) / sampleRate);
+        lp += f * (white - lp);
+        bp += f * (lp - bp);
+        const flick = (lp - bp) * whooshEnv * 0.42;
+
+        sample += pop + flick;
+      }
+
+      data[i] = Math.max(-0.9, Math.min(0.9, sample));
+    }
+
+    return buffer;
   }
 
   function createBoomerangThrowBuffer(ctx) {
@@ -993,8 +1054,62 @@ function createSpatialAudioController() {
     playBufferAt(buffers.get('__throw'), targetEl, options);
   }
 
+  function startIdleLoopAt(targetEl, { volume = 0.44, refDistance = 1.1 } = {}) {
+    if (!soundEnabled || !audioUnlocked || !targetEl?.object3D) return;
+
+    const activeListener = ensureListener();
+    if (!activeListener?.context) return;
+
+    if (idleLoopSound && idleLoopSound.isPlaying && idleLoopTarget === targetEl) {
+      return;
+    }
+
+    stopIdleLoop();
+
+    if (!buffers.has('__juggling_idle')) {
+      buffers.set('__juggling_idle', createJugglingIdleBuffer(activeListener.context));
+    }
+
+    const sound = new THREE.PositionalAudio(activeListener);
+    sound.setBuffer(buffers.get('__juggling_idle'));
+    sound.setLoop(true);
+    sound.setRefDistance(refDistance);
+    sound.setRolloffFactor(1.5);
+    sound.setMaxDistance(10);
+    sound.setDistanceModel('inverse');
+    if (sound.panner) {
+      sound.panner.panningModel = 'HRTF';
+    }
+    sound.setVolume(volume);
+
+    targetEl.object3D.add(sound);
+    sound.play();
+    idleLoopSound = sound;
+    idleLoopTarget = targetEl;
+  }
+
+  function stopIdleLoop() {
+    if (!idleLoopSound) return;
+
+    try {
+      if (idleLoopSound.isPlaying) {
+        idleLoopSound.stop();
+      }
+    } catch {
+      // Ignore Web Audio stop errors if context was already closed
+    }
+
+    idleLoopTarget?.object3D?.remove(idleLoopSound);
+    idleLoopSound.disconnect();
+    idleLoopSound = null;
+    idleLoopTarget = null;
+  }
+
   function setEnabled(enabled) {
     soundEnabled = enabled;
+    if (!enabled) {
+      stopIdleLoop();
+    }
     if (listener) {
       listener.setMasterVolume(enabled ? 1 : 0);
     }
@@ -1003,13 +1118,39 @@ function createSpatialAudioController() {
   attachListenerWhenReady();
   preloadAll();
 
-  return { unlock, playAt, playThrowAt, setEnabled };
+  return { unlock, playAt, playThrowAt, startIdleLoopAt, stopIdleLoop, setEnabled };
 }
 
 const spatialAudio = createSpatialAudioController();
 
+function shouldPlayIdleSpatialSound() {
+  if (document.hidden || !modelLoaded || modelError) return false;
+  if (scene.is('ar-mode') && !modeloColocado) return false;
+  if (!modelo.object3D?.visible) return false;
+  return currentAnimation === resolveClipName(IDLE_ANIMATION, 0);
+}
+
+function syncIdleSpatialAudio() {
+  if (shouldPlayIdleSpatialSound()) {
+    spatialAudio.startIdleLoopAt(modelo, { volume: 0.44, refDistance: 1.1 });
+  } else {
+    spatialAudio.stopIdleLoop();
+  }
+}
+
 ['pointerdown', 'keydown'].forEach((eventName) => {
-  window.addEventListener(eventName, () => spatialAudio.unlock(), { once: true, passive: true });
+  window.addEventListener(
+    eventName,
+    () => {
+      spatialAudio.unlock();
+      syncIdleSpatialAudio();
+    },
+    { once: true, passive: true }
+  );
+});
+
+document.addEventListener('visibilitychange', () => {
+  syncIdleSpatialAudio();
 });
 let lastSpatialPanelTapTime = 0;
 const hotspotPins = new Map();
@@ -1416,6 +1557,7 @@ function setModelAnimation(clip, { loop = 'repeat', clampWhenFinished = true } =
     timeScale: 1,
     crossFadeDuration: 0.25
   });
+  syncIdleSpatialAudio();
 }
 
 function stopRotation() {
@@ -1580,6 +1722,7 @@ scene.addEventListener('ar-hit-test-select', (event) => {
 
     showARStatus('Personaje colocado. Toca otro punto de la superficie para que camine hasta ahí.');
     spatialAudio.playAt('brillo', modelo, { volume: 0.85, playbackRate: 1 });
+    syncIdleSpatialAudio();
     updateControlsVisibility();
     updateHotspotsControlsUI();
     uiPanel.classList.remove('is-start-screen');
@@ -1614,6 +1757,7 @@ scene.addEventListener('exit-vr', () => {
   showFallbackControls();
   uiPanel.classList.add('is-start-screen');
   arStatus.hidden = arSupported;
+  syncIdleSpatialAudio();
 });
 
 function toggleRotation() {

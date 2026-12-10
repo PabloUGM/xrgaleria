@@ -403,9 +403,23 @@
 }
 
 #ar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  min-width: 82px;
+  padding: 0 16px;
   border-color: transparent;
   background: linear-gradient(135deg, #db2777, #be185d);
   box-shadow: 0 7px 18px rgba(190, 24, 93, 0.25);
+}
+
+.ar-button-label {
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  line-height: 1;
 }
 
 #ar-button .ui-icon,
@@ -489,6 +503,12 @@
     width: 48px;
     height: 48px;
     border-radius: 14px;
+  }
+
+  #ar-button {
+    width: auto;
+    min-width: 74px;
+    padding: 0 14px;
   }
 }
 

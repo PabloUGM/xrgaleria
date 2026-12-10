@@ -806,12 +806,211 @@ let availableClips = [];
 let completedAction = null;
 let photoModeActive = false;
 let arToastTimer = null;
+let throwSoundTimer = null;
 let modeloColocado = false;
 let rotationStarted = false;
 let rotationRunning = false;
 let currentAnimation = IDLE_ANIMATION;
 let hotspotsEnabled = true;
+let soundEnabled = true;
 let activeHotspotId = null;
+
+const SPATIAL_SOUND_FILES = {
+  brillo: 'assets/brillo.mp3'
+};
+
+function createSpatialAudioController() {
+  const THREE = AFRAME.THREE;
+  const audioLoader = new THREE.AudioLoader();
+  const buffers = new Map();
+  const loadingPromises = new Map();
+  let listener = null;
+  let listenerAttached = false;
+
+  function ensureListener() {
+    if (!listener) {
+      listener = new THREE.AudioListener();
+    }
+
+    if (!listenerAttached && scene.camera) {
+      scene.camera.add(listener);
+      listenerAttached = true;
+    }
+
+    if (listener.context?.state === 'suspended') {
+      listener.context.resume().catch(() => {});
+    }
+
+    return listener;
+  }
+
+  function attachListenerWhenReady() {
+    if (scene.camera) {
+      if (listener && !listenerAttached) {
+        scene.camera.add(listener);
+        listenerAttached = true;
+      }
+      return;
+    }
+    scene.addEventListener(
+      'camera-set-active',
+      () => {
+        if (listener && !listenerAttached && scene.camera) {
+          scene.camera.add(listener);
+          listenerAttached = true;
+        }
+      },
+      { once: true }
+    );
+  }
+
+  function loadBuffer(key) {
+    if (buffers.has(key)) return Promise.resolve(buffers.get(key));
+    if (loadingPromises.has(key)) return loadingPromises.get(key);
+
+    const url = SPATIAL_SOUND_FILES[key];
+    if (!url) return Promise.resolve(null);
+
+    const promise = new Promise((resolve) => {
+      audioLoader.load(
+        url,
+        (buffer) => {
+          buffers.set(key, buffer);
+          loadingPromises.delete(key);
+          resolve(buffer);
+        },
+        undefined,
+        (error) => {
+          console.error(`No se pudo cargar el audio espacial ${url}:`, error);
+          loadingPromises.delete(key);
+          resolve(null);
+        }
+      );
+    });
+
+    loadingPromises.set(key, promise);
+    return promise;
+  }
+
+  function preloadAll() {
+    Object.keys(SPATIAL_SOUND_FILES).forEach((key) => {
+      loadBuffer(key);
+    });
+  }
+
+  function unlock() {
+    ensureListener();
+    preloadAll();
+  }
+
+  function createBoomerangThrowBuffer(ctx) {
+    const sampleRate = ctx.sampleRate;
+    const duration = 2.6;
+    const length = Math.floor(sampleRate * duration);
+    const buffer = ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    // Filtered noise + spinning whoosh envelope for boomerang throw & return
+    let lp = 0;
+    let bp = 0;
+    for (let i = 0; i < length; i += 1) {
+      const t = i / sampleRate;
+      const white = Math.random() * 2 - 1;
+
+      // Initial sharp launch whoosh (0.0s - 0.55s)
+      const launchEnv = Math.exp(-Math.pow((t - 0.22) / 0.16, 2));
+      // Spinning boomerang flight out & back (0.3s - 2.35s)
+      const flightBase =
+        t > 0.25 && t < 2.45
+          ? Math.sin(((t - 0.25) / 2.2) * Math.PI)
+          : 0;
+      const spinLfo = 0.5 + 0.5 * Math.sin(2 * Math.PI * (7.5 + 2.5 * Math.sin(t * 1.4)) * t);
+      const flightEnv = flightBase * (0.35 + 0.65 * spinLfo);
+
+      // Sweeping resonant bandpass for air-cutting whoosh
+      const cutoff = 320 + 1350 * launchEnv + 780 * flightEnv;
+      const f = Math.min(0.45, (2 * Math.PI * cutoff) / sampleRate);
+      lp += f * (white - lp);
+      bp += f * (lp - bp);
+      const whoosh = (lp - bp) * (1.8 * launchEnv + 1.15 * flightEnv);
+
+      // Subtle tonal whistle of the spinning cursor
+      const whistleFreq = 420 + 260 * launchEnv + 140 * Math.sin(2 * Math.PI * 8 * t);
+      const whistle = Math.sin(2 * Math.PI * whistleFreq * t) * (0.14 * launchEnv + 0.08 * flightEnv);
+
+      // Soft catch thump at ~2.35s
+      const catchEnv = Math.exp(-Math.pow((t - 2.35) / 0.055, 2));
+      const catchTone = Math.sin(2 * Math.PI * (240 - 110 * (t - 2.35)) * t) * 0.28 * catchEnv;
+
+      data[i] = Math.max(-0.95, Math.min(0.95, whoosh + whistle + catchTone));
+    }
+
+    return buffer;
+  }
+
+  function playBufferAt(buffer, targetEl, { volume = 0.75, playbackRate = 1, refDistance = 1.2 } = {}) {
+    if (!soundEnabled || !buffer || !targetEl?.object3D) return;
+
+    const activeListener = ensureListener();
+    if (!activeListener) return;
+
+    const sound = new THREE.PositionalAudio(activeListener);
+    sound.setBuffer(buffer);
+    sound.setRefDistance(refDistance);
+    sound.setRolloffFactor(1.4);
+    sound.setMaxDistance(12);
+    sound.setDistanceModel('inverse');
+    if (sound.panner) {
+      sound.panner.panningModel = 'HRTF';
+    }
+    sound.setVolume(volume);
+    sound.setPlaybackRate(playbackRate);
+
+    targetEl.object3D.add(sound);
+    sound.onEnded = () => {
+      sound.isPlaying = false;
+      targetEl.object3D?.remove(sound);
+      sound.disconnect();
+    };
+    sound.play();
+  }
+
+  async function playAt(key, targetEl, options = {}) {
+    if (!soundEnabled || !targetEl?.object3D) return;
+    ensureListener();
+    const buffer = await loadBuffer(key);
+    playBufferAt(buffer, targetEl, options);
+  }
+
+  function playThrowAt(targetEl, options = {}) {
+    if (!soundEnabled || !targetEl?.object3D) return;
+    const activeListener = ensureListener();
+    if (!activeListener?.context) return;
+
+    if (!buffers.has('__throw')) {
+      buffers.set('__throw', createBoomerangThrowBuffer(activeListener.context));
+    }
+    playBufferAt(buffers.get('__throw'), targetEl, options);
+  }
+
+  function setEnabled(enabled) {
+    soundEnabled = enabled;
+    if (listener) {
+      listener.setMasterVolume(enabled ? 1 : 0);
+    }
+  }
+
+  attachListenerWhenReady();
+  preloadAll();
+
+  return { unlock, playAt, playThrowAt, setEnabled };
+}
+
+const spatialAudio = createSpatialAudioController();
+
+['pointerdown', 'keydown'].forEach((eventName) => {
+  window.addEventListener(eventName, () => spatialAudio.unlock(), { once: true, passive: true });
+});
 let lastSpatialPanelTapTime = 0;
 const hotspotPins = new Map();
 const hotspotWorldPositions = new Map();
@@ -881,6 +1080,8 @@ function renderHotspotCard(hotspotId) {
   if (hotspotAnnouncer) {
     hotspotAnnouncer.textContent = `${data.title}. ${data.description}`;
   }
+
+  spatialAudio.playAt('brillo', modelo, { volume: 0.5, playbackRate: 1.35 });
 }
 
 function closeHotspotCard({ restoreFocus = false } = {}) {
@@ -1052,6 +1253,13 @@ function setPhotoMode(active) {
   uiPanel.hidden = active;
   exitPhotoModeButton.hidden = !active;
   updateHotspotsControlsUI();
+}
+
+function clearThrowSoundTimer() {
+  if (throwSoundTimer !== null) {
+    clearTimeout(throwSoundTimer);
+    throwSoundTimer = null;
+  }
 }
 
 function clearARToastOffset() {
@@ -1315,6 +1523,7 @@ scene.addEventListener('enter-vr', () => {
   }
 
   modeloColocado = false;
+  clearThrowSoundTimer();
   stopRotation();
   modelo.components['walk-to-target']?.stop(false);
   setModelAnimation(IDLE_ANIMATION);
@@ -1370,6 +1579,7 @@ scene.addEventListener('ar-hit-test-select', (event) => {
     modeloColocado = true;
 
     showARStatus('Personaje colocado. Toca otro punto de la superficie para que camine hasta ahí.');
+    spatialAudio.playAt('brillo', modelo, { volume: 0.85, playbackRate: 1 });
     updateControlsVisibility();
     updateHotspotsControlsUI();
     uiPanel.classList.remove('is-start-screen');
@@ -1383,6 +1593,7 @@ scene.addEventListener('ar-hit-test-select', (event) => {
 
 scene.addEventListener('exit-vr', () => {
   modeloColocado = false;
+  clearThrowSoundTimer();
   clearARToastOffset();
   setPhotoMode(false);
   stopRotation();
@@ -1412,6 +1623,7 @@ function toggleRotation() {
     rotationStarted = true;
     rotationRunning = true;
     setIconButtonState(rotationButton, 'running', 'Detener rotación');
+    spatialAudio.playAt('brillo', modelo, { volume: 0.45, playbackRate: 1.08 });
   } else if (rotationRunning) {
     stopRotation();
   } else {
@@ -1419,6 +1631,7 @@ function toggleRotation() {
     modelo.setAttribute('rotation-controller', 'active', true);
     rotationRunning = true;
     setIconButtonState(rotationButton, 'running', 'Detener rotación');
+    spatialAudio.playAt('brillo', modelo, { volume: 0.45, playbackRate: 1.08 });
   }
   syncHotspotActionButton();
 }
@@ -1433,6 +1646,8 @@ modelo.addEventListener('walk-start', (event) => {
     destinoMarcador.setAttribute('visible', true);
   }
   setModelAnimation(MOVE_ANIMATION, { loop: 'repeat' });
+  clearThrowSoundTimer();
+  spatialAudio.playAt('brillo', destinoMarcador, { volume: 0.6, playbackRate: 1.3 });
   showARStatus('Caminando hacia el punto seleccionado…');
 });
 
@@ -1445,6 +1660,7 @@ modelo.addEventListener('walk-step', (event) => {
 modelo.addEventListener('walk-arrived', () => {
   destinoMarcador.setAttribute('visible', false);
   setModelAnimation(IDLE_ANIMATION, { loop: 'repeat' });
+  spatialAudio.playAt('brillo', modelo, { volume: 0.55, playbackRate: 1.05 });
   if (scene.is('ar-mode')) {
     showARStatus('Personaje en posición. Toca otro lugar de la superficie para moverlo.');
   }
@@ -1462,11 +1678,18 @@ function triggerActionAnimation() {
   if (currentAnimation === actionClip) return;
 
   modelo.components['walk-to-target']?.stop(false);
+  clearThrowSoundTimer();
   completedAction?.stop();
   completedAction = null;
   animationButton.disabled = true;
   syncHotspotActionButton();
+  spatialAudio.unlock();
   setModelAnimation(actionClip, { loop: 'once', clampWhenFinished: true });
+  throwSoundTimer = window.setTimeout(() => {
+    throwSoundTimer = null;
+    if (currentAnimation !== actionClip) return;
+    spatialAudio.playThrowAt(modelo, { volume: 0.9, playbackRate: 1 });
+  }, 3000);
 }
 
 animationButton.addEventListener('click', triggerActionAnimation);
@@ -1475,6 +1698,7 @@ modelo.addEventListener('animation-finished', (event) => {
   const actionClip = resolveClipName(ACTION_ANIMATION, availableClips.length > 1 ? 1 : 0);
   if (currentAnimation !== actionClip) return;
 
+  clearThrowSoundTimer();
   completedAction = event.detail?.action || null;
   setModelAnimation(resolveClipName(IDLE_ANIMATION, 0), {
     loop: 'repeat',

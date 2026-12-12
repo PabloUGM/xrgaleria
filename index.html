@@ -14,9 +14,10 @@
         }
       }
     </script>
-    <link rel="stylesheet" href="./styles.css?v=16">
+    <link rel="stylesheet" href="./styles.css?v=17">
   </head>
   <body>
+    <video id="camera-bg" class="camera-bg" autoplay playsinline muted hidden></video>
     <div id="ui">
       <div id="camera-flash" class="camera-flash" aria-hidden="true"></div>
       <div id="capture-toast" class="capture-toast" role="status" aria-live="polite" hidden></div>
@@ -154,7 +155,7 @@
     </div>
     <a-scene
       shadow="type: pcf"
-      renderer="colorManagement: true; antialias: true"
+      renderer="colorManagement: true; antialias: true; alpha: true"
       room-interior-hdri xr-mode-ui="enabled: false"
       webxr="requiredFeatures: hit-test, local-floor; optionalFeatures: hit-test, anchors, dom-overlay, camera-access; overlayElement: #ui"
       ar-hit-test="type: map"
@@ -234,7 +235,7 @@
       <a-light type="ambient"  color="white" intensity="1.5" ></a-light> 
        <a-light type="point" position="0 3 -4" color="#ffd9b3" intensity="1.4" distance="15"></a-light> 
 <!-- ESCENA -->
-      <a-camera fov="50" position="0 1.35 3.5" wasd-controls></a-camera>
+      <a-camera id="main-camera" fov="50" position="0 1.35 3.5" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>
       <a-cylinder
         id="plataforma"
         position="0 -0.06 -2"
@@ -245,9 +246,9 @@
         shadow="cast: true; receive: true"
         hide-on-enter-ar>
       </a-cylinder>
-      <a-sky color="#555b65" hide-on-enter-ar></a-sky>
+      <a-sky id="escena-cielo" color="#555b65" hide-on-enter-ar></a-sky>
     </a-scene>
     <!-- CONTROLES DE UI -->
-    <script type="module" src="./main.js?v=23"></script>
+    <script type="module" src="./main.js?v=24"></script>
   </body>
 </html>

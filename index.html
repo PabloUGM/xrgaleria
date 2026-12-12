@@ -14,10 +14,12 @@
         }
       }
     </script>
-    <link rel="stylesheet" href="./styles.css?v=13">
+    <link rel="stylesheet" href="./styles.css?v=14">
   </head>
   <body>
     <div id="ui">
+      <div id="camera-flash" class="camera-flash" aria-hidden="true"></div>
+      <div id="capture-toast" class="capture-toast" role="status" aria-live="polite" hidden></div>
       <div id="hotspot-layer" class="hotspot-layer" aria-label="Puntos informativos del personaje">
         <div id="hotspot-pins" class="hotspot-pins"></div>
       </div>
@@ -26,23 +28,29 @@
         <span class="loading-spinner" aria-hidden="true"></span>
         <span id="loading-text">Cargando personaje 3D…</span>
       </div>
-      <button
-        id="exit-photo-mode"
-        class="photo-exit-button icon-button"
-        type="button"
-        aria-label="Mostrar controles"
-        title="Mostrar controles"
-        hidden
-      >
-        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <line x1="4" y1="7" x2="20" y2="7" />
-          <line x1="4" y1="12" x2="20" y2="12" />
-          <line x1="4" y1="17" x2="20" y2="17" />
-          <circle cx="9" cy="7" r="2" fill="currentColor" stroke="none" />
-          <circle cx="15" cy="12" r="2" fill="currentColor" stroke="none" />
-          <circle cx="10" cy="17" r="2" fill="currentColor" stroke="none" />
-        </svg>
-      </button>
+      <div id="photo-controls" class="photo-controls" hidden>
+        <button
+          id="capture-button"
+          class="capture-shutter-button"
+          type="button"
+          aria-label="Tomar captura de pantalla"
+          title="Tomar captura de pantalla"
+        >
+          <span class="capture-shutter-inner" aria-hidden="true"></span>
+        </button>
+        <button
+          id="exit-photo-mode"
+          class="photo-exit-button icon-button"
+          type="button"
+          aria-label="Mostrar controles"
+          title="Mostrar controles"
+        >
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
       <div class="ui-panel is-start-screen is-ar-ready">
         <div id="ar-status" class="info" aria-live="polite" hidden></div>
         <div class="ui-actions">
@@ -148,8 +156,9 @@
       shadow="type: pcf"
       renderer="colorManagement: true; antialias: true"
       room-interior-hdri xr-mode-ui="enabled: false"
-      webxr="requiredFeatures: hit-test, local-floor; optionalFeatures: hit-test, anchors, dom-overlay; overlayElement: #ui"
-      ar-hit-test="type: map">
+      webxr="requiredFeatures: hit-test, local-floor; optionalFeatures: hit-test, anchors, dom-overlay, camera-access; overlayElement: #ui"
+      ar-hit-test="type: map"
+      ar-screenshot-capturer>
       <a-assets>
          <a-asset-item id="perso" src="assets/blinky.glb?v=2"></a-asset-item>
          <!-- <audio id="sonido" src="assets/brillo.mp3"></audio> -->
@@ -239,6 +248,6 @@
       <a-sky color="#555b65" hide-on-enter-ar></a-sky>
     </a-scene>
     <!-- CONTROLES DE UI -->
-    <script type="module" src="./main.js?v=21"></script>
+    <script type="module" src="./main.js?v=22"></script>
   </body>
 </html>

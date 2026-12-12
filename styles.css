@@ -5,6 +5,55 @@
   pointer-events: none;
 }
 
+.camera-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.camera-flash.is-flashing {
+  animation: camera-flash-fade 360ms ease-out forwards;
+}
+
+@keyframes camera-flash-fade {
+  0% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.capture-toast {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 18px);
+  left: 50%;
+  z-index: 15;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.35);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  pointer-events: none;
+}
+
+.capture-toast[hidden] {
+  display: none;
+}
+
 #ui .hotspot-layer,
 #ui.a-dom-overlay .hotspot-layer {
   position: absolute;
@@ -261,17 +310,72 @@
   display: none;
 }
 
-.photo-exit-button {
+.photo-controls {
   position: absolute;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  z-index: 4;
   transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  pointer-events: none;
+}
+
+.photo-controls[hidden] {
+  display: none;
+}
+
+.capture-shutter-button {
   display: inline-grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 68px;
+  height: 68px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 4px solid rgba(255, 255, 255, 0.95);
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.32);
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.38);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: transform 140ms ease, opacity 140ms ease, border-color 140ms ease;
+}
+
+.capture-shutter-inner {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 120ms ease, background-color 140ms ease;
+}
+
+.capture-shutter-button:hover:not(:disabled) .capture-shutter-inner {
+  background: #fce7f3;
+}
+
+.capture-shutter-button:active:not(:disabled) .capture-shutter-inner {
+  transform: scale(0.88);
+}
+
+.capture-shutter-button:focus-visible {
+  outline: 3px solid #f9a8d4;
+  outline-offset: 4px;
+}
+
+.capture-shutter-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.photo-exit-button {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 50%;
   background: rgba(15, 23, 42, 0.76);
   color: #f8fafc;
@@ -290,7 +394,7 @@
 .photo-exit-button:hover {
   background: rgba(15, 23, 42, 0.92);
   border-color: rgba(255, 255, 255, 0.36);
-  transform: translateX(-50%) translateY(-1px);
+  transform: translateY(-1px);
 }
 
 .photo-exit-button:focus-visible {
@@ -490,8 +594,8 @@
     bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
   }
 
-  .photo-exit-button {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  .photo-controls {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
   }
 
   #ar-status {
@@ -526,6 +630,7 @@
   #ar-status.is-loading::before,
   .loading-spinner,
   .btn-spinner,
+  .camera-flash.is-flashing,
   .hotspot-pin::after {
     animation: none;
   }

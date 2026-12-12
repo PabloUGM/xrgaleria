@@ -1747,6 +1747,11 @@ function triggerCameraFlash() {
   cameraFlash.classList.remove('is-flashing');
   void cameraFlash.offsetWidth;
   cameraFlash.classList.add('is-flashing');
+  cameraFlash.addEventListener(
+    'animationend',
+    () => cameraFlash.classList.remove('is-flashing'),
+    { once: true }
+  );
 }
 
 function downloadCapturedBlob(blob) {

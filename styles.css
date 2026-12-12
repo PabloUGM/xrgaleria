@@ -5,16 +5,20 @@
   pointer-events: none;
 }
 
-.camera-flash {
+#ui .camera-flash,
+#ui.a-dom-overlay .camera-flash {
   position: absolute;
   inset: 0;
   z-index: 20;
+  display: none;
   background: #ffffff;
   opacity: 0;
-  pointer-events: none;
+  pointer-events: none !important;
 }
 
-.camera-flash.is-flashing {
+#ui .camera-flash.is-flashing,
+#ui.a-dom-overlay .camera-flash.is-flashing {
+  display: block;
   animation: camera-flash-fade 360ms ease-out forwards;
 }
 
@@ -27,7 +31,8 @@
   }
 }
 
-.capture-toast {
+#ui .capture-toast,
+#ui.a-dom-overlay .capture-toast {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 18px);
@@ -47,7 +52,7 @@
   box-shadow: 0 12px 32px rgba(2, 6, 23, 0.35);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
-  pointer-events: none;
+  pointer-events: none !important;
 }
 
 .capture-toast[hidden] {
@@ -284,7 +289,7 @@
   backdrop-filter: blur(16px);
   font-size: 13px;
   font-weight: 600;
-  pointer-events: none;
+  pointer-events: none !important;
 }
 
 .loading-pill[hidden] {
@@ -310,7 +315,8 @@
   display: none;
 }
 
-.photo-controls {
+#ui .photo-controls,
+#ui.a-dom-overlay .photo-controls {
   position: absolute;
   left: 50%;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
@@ -319,7 +325,7 @@
   display: inline-flex;
   align-items: center;
   gap: 18px;
-  pointer-events: none;
+  pointer-events: none !important;
 }
 
 .photo-controls[hidden] {

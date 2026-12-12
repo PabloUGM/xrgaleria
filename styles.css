@@ -55,8 +55,9 @@
   pointer-events: none !important;
 }
 
-.capture-toast[hidden] {
-  display: none;
+#ui .capture-toast[hidden],
+#ui.a-dom-overlay .capture-toast[hidden] {
+  display: none !important;
 }
 
 #ui .hotspot-layer,
@@ -328,8 +329,9 @@
   pointer-events: none !important;
 }
 
-.photo-controls[hidden] {
-  display: none;
+#ui .photo-controls[hidden],
+#ui.a-dom-overlay .photo-controls[hidden] {
+  display: none !important;
 }
 
 .capture-shutter-button {

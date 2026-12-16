@@ -87,21 +87,13 @@ Pablo Mardones Cofré · Realidades Extendidas y Experiencias Inmersivas · UGM 
 | Entrar como si fuera la primera vez | Se entiende qué hacer mediante los mensajes de estado y los íconos. | Simplifiqué la barra a íconos claros con etiqueta **AR**, quité números y líneas de los puntos, agrandé la tipografía del modal 3D y reubiqué el punto de *Zapatos* en `Toe_R`. |
 | Dispositivos no compatibles / iOS | Permite vivir la experiencia con cámara trasera, gestos y foto real. | Implementé respaldo automático de **Modo Cámara AR (`getUserMedia`)** con toque para mover, arrastre para girar, pellizco para escalar y composición de captura `<video>` + `<canvas>`. |
 
-### Verificación final en dispositivo (Sesión 16)
-
-| Pregunta | Sí / No |
-| :--- | :--- |
-| ¿La escena abre con su enlace en tu dispositivo, sin errores? | Sí |
-| ¿Todos los modelos, imágenes y sonidos cargan? | Sí |
-| ¿Cada interacción responde la primera vez que la pruebas? | Sí |
-| ¿El recorrido se mueve con fluidez, sin saltos ni pausas largas? | Sí |
-| ¿El sonido se escucha con audífonos después del primer clic? | Sí |
 
 ## 6 · Uso de IA
 
 ### Distribución de autoría
 - **Estudiantes de Diseño y Animación (INACAP):** concepto y diseño original del personaje Blinky, bocetos, Model Sheet y diseño final vectorizado.
 - **Autor (Pablo Mardones Cofré):** traslado del diseño 2D al flujo 3D, **rigging y animaciones en Blender**, escritura del código fuente base utilizando los ejercicios vistos en clases, definición del concepto curatorial y guion espacial, pruebas en dispositivo real (Galaxy S24) y todas las decisiones de diseño, escala, interfaz e iteración.
+- **Autor (Pablo Mardones Cofré) :**Lámina física impresa con código QR: diseño e impresión de la lámina gráfica para instalar en el muro o tótem donde inicia la experiencia en el pasillo de INACAP.
 
 ### Qué le pedí a la IA
 - **Tripo3D:** generación del modelo 3D base a partir del diseño vectorizado de los estudiantes.
@@ -115,9 +107,8 @@ Pablo Mardones Cofré · Realidades Extendidas y Experiencias Inmersivas · UGM 
 
 ## 7 · Pendientes
 
-1. **Lámina física impresa con código QR:** diseñar e imprimir la señalética gráfica para instalar en el muro o tótem donde inicia la experiencia en el pasillo de INACAP.
-2. **Segunda experiencia AR con video animado `.mp4`:** incorporar una obra adicional en formato de pantalla/marco 3D flotante para exhibir animaciones pre-renderizadas de estudiantes junto a los personajes interactivos.
-3. **Soporte AR Quick Look (`.usdz`) para iOS *(mejora futura)*:** exportar una versión `.usdz` de Blinky para sumar anclaje nativo ARKit en Safari de iPhone como complemento al Modo Cámara AR ya implementado.
+1. **Segunda experiencia AR con video animado `.mp4`:** incorporar una obra adicional en formato de pantalla/marco 3D flotante para exhibir animaciones pre-renderizadas de estudiantes junto a los personajes interactivos.
+2. **Soporte AR Quick Look (`.usdz`) para iOS *(mejora futura)*:** exportar una versión `.usdz` de Blinky para sumar anclaje nativo ARKit en Safari de iPhone como complemento al Modo Cámara AR ya implementado.
 
 ## 8 · Hoja de ruta
 
